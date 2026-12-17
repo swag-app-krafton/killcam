@@ -264,6 +264,20 @@ class ServerTest {
         val names = ZipInputStream(zip.body().inputStream()).use { z -> generateSequence { z.nextEntry?.name }.toList() }
         assertTrue("session.json" in names && "network.har" in names && names.any { it.startsWith("screenshots/") }, names.toString())
 
+        // replay.html plays the session offline: the template with this session's data in its tag, next to screenshots/.
+        fun zipText(path: String, entry: String): String? {
+            val bytes = http.send(HttpRequest.newBuilder(url(path)).build(), HttpResponse.BodyHandlers.ofByteArray()).body()
+            return ZipInputStream(bytes.inputStream()).use { z ->
+                generateSequence { z.nextEntry }.firstOrNull { it.name == entry }?.let { z.readBytes().toString(Charsets.UTF_8) }
+            }
+        }
+        for ((path, id) in listOf("/api/sessions/live/export" to core.sessionId, "/api/sessions/${saved.id}/export" to saved.id)) {
+            val replay = zipText(path, "replay.html")
+            assertNotNull(replay, "$path has no replay.html")
+            assertTrue(replay.contains("\"id\":\"$id\""), "$path: replay.html does not hold session $id")
+            assertTrue(zipText(path, "README.txt")!!.contains("replay.html"), "$path: the README does not mention replay.html")
+        }
+
         // The process "dies": the crash session must be there on the next launch.
         val crashedId = core.sessionId
         core.onFatalCrash(Thread.currentThread(), IllegalStateException("boom"))
@@ -276,6 +290,28 @@ class ServerTest {
         assertEquals("boom", crashed.crash?.message)
         assertTrue(get("/api/crashes").body().contains(crashed.crash!!.id))
         assertTrue(get("/api/crashes/${crashed.crash!!.id}").body().contains("IllegalStateException"))
+    }
+
+    @Test
+    fun replayDoesNotNameFramesThatWereNotKept() {
+        // The live session keeps its newest frames only, so a saved session's early events can name frames that are gone.
+        (core.platform as FakePlatform).let { kotlinx.coroutines.runBlocking { it.captureScreenshot("manual") } }
+        val saved = send("POST", "/api/sessions", """{"label":"evicted"}""").decode<SessionSummary>()
+        val shot = get("/api/sessions/${saved.id}").decode<SessionBundle>().timeline.first { it.screenshotId != null }.screenshotId!!
+        assertTrue(File(dir, "killcam/sessions/${saved.id}/screenshots/$shot.jpg").delete())
+
+        val bytes = http.send(HttpRequest.newBuilder(url("/api/sessions/${saved.id}/export")).build(), HttpResponse.BodyHandlers.ofByteArray()).body()
+        val entries = ZipInputStream(bytes.inputStream()).use { z ->
+            generateSequence { z.nextEntry }.associate { it.name to z.readBytes().toString(Charsets.UTF_8) }
+        }
+        assertTrue("screenshots/$shot.jpg" !in entries, "the frame is gone, so it is not exported")
+        assertTrue(shot in entries.getValue("session.json"), "session.json is the session as stored")
+        val replay = entries.getValue("replay.html")
+        val open = """<script id="killcam-session" type="application/json">"""
+        val data = replay.substring(replay.indexOf(open) + open.length).substringBefore("</script>")
+        val shown = KillcamJson.decodeFromString(SessionBundle.serializer(), data)
+        assertTrue(shown.timeline.none { it.screenshotId == shot }, "replay.html must not name a frame the zip does not hold")
+        assertTrue(shown.timeline.size == get("/api/sessions/${saved.id}").decode<SessionBundle>().timeline.size, "the events themselves stay")
     }
 
     @Test

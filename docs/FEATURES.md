@@ -12,6 +12,8 @@ A reference for everything Killcam does: what each feature gives you, how it wor
 
 Another session was rebuilding `dashboard/` while this was written (F-001), so dashboard line numbers refer to `b474131`. Check `git status` before relying on dashboard details.
 
+**Updated 2026-12-16** for F-006 (section 15: `replay.html` in every bundle, and sharing any session from the phone; section 26's bridge), read from the worktree `~/Documents/SwagPay/killcam-shareable-replay` on `feat/shareable-session-replay`, uncommitted, based on `main` at `2fb9a01`.
+
 **Updated 2026-09-25** for the camera plan (F-019, F-020, T-015): sections 10–12, 14 and 34 and the in-flight table, read from `main` at `f342f03` and `swag-pay-killcam` at `15963f5`.
 
 **Status labels:**
@@ -699,40 +701,48 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
 
 ## 15. Sessions and bug bundles
 
-- **Status:** ✅ `b474131`. The Sessions page is a 🚧 placeholder in the rebuilt shell.
+- **Status:** ✅ `b474131`. The Sessions page is a 🚧 placeholder in the rebuilt shell. 🚧 `replay.html` in the bundle and sharing any session from the phone: worktree `~/Documents/SwagPay/killcam-shareable-replay`, branch `feat/shareable-session-replay`, uncommitted (F-006).
 - **What it gives you:**
   - a live session;
   - saved snapshots, made by hand or at a crash, listed in a session picker;
-  - any session exported as a zip bug bundle;
-  - on the phone, **Share bug bundle**, which opens the Android share sheet.
+  - any session exported as a zip bug bundle, which includes `replay.html`: the Replay page, playable offline from a double-click;
+  - on the phone, **Share bug bundle** and a **Share** button per session, which open the Android share sheet for the session in view or the one chosen.
 - **How it works:**
   - **The live session id** is `yyyyMMdd-HHmmss-xxxx`.
   - **A manual save** gets the id `<liveId>-s<n>` and an optional label. It copies only the screenshots the timeline references, then writes `session.json` and `summary.json`.
   - **A crash save** writes into the live directory (section 10).
   - **Pruning at startup:** directories without `summary.json` are deleted, then the newest 10 saved sessions are kept, by directory name.
-  - **The zip** holds `session.json`, `network.har`, `screenshots/<id>.jpg` and `README.txt` (app, device, session, crash and a file guide).
-  - **Share** (`KillcamActivity.shareBundle`):
-    - builds `cache/killcam-share/killcam-<id>.zip` of the **live** session;
+  - **The zip** holds `session.json`, `network.har`, `screenshots/<id>.jpg`, `replay.html` and `README.txt` (app, device, session, crash, a file guide, how to open `replay.html` and a warning that the bundle holds personal and payment data as captured).
+  - **`replay.html`** is a second build of the dashboard (`dashboard/vite.standalone.config.ts`, committed to `killcam-core/src/main/resources/killcam-replay/replay.html`): one file with the JS, CSS and fonts inlined, because browsers refuse module scripts from `file://`. At export, `ReplayPage.render` writes the session's JSON into its `<script id="killcam-session" type="application/json">` tag, with `<` and U+2028/2029 escaped so nothing a session holds can end the tag.
+    - It shows Replay, Network, Logs and Crashes of that one session, read-only: no sidebar entries for pages that act on a phone, no capture controls, no request to any server. Mock this and Repeat are hidden.
+    - Frames are read from `screenshots/<id>.jpg` beside it. Opened without them (from a zip preview), Replay says "Frame not found. Unzip the whole bundle, then open replay.html from the folder."
+    - It plays the recorded frames, so it is as smooth as they are: about one per 2.5 s when the app is idle. It is not a video.
+    - It does not name frames the session had no file for: the live session keeps its newest 300 frames but 5,000 events, so a long session's early events name evicted frames. `SessionStore.export` drops those ids from the copy embedded in `replay.html` (`session.json` keeps them), so Replay shows the nearest earlier kept frame or "Before the first screenshot", never "Frame not found" for them.
+    - It is left out of the zip, without failing the export, in a build where the replay page was not built.
+    - Export encodes and writes each part in turn, and streams `replay.html`'s JSON through an escaper (`ReplayPage.writeTo`), so the session is not held in memory several times in the app's process. This has not been measured on a phone.
+  - **Share** (`KillcamActivity.shareBundle(sessionId)`):
+    - builds `cache/killcam-share/killcam-<id>.zip` of the session asked for: the live one when no id is given, else `core.bundle(id)`; a session deleted since the page listed it is reported ("Session not found. It may have been deleted."), not shared empty;
     - shares it through a `FileProvider` (authority `${applicationId}.killcam.files`);
     - uses the subject "Killcam bug bundle · <app>".
+  - **Which session.** In the phone window the page calls `KillcamNative.shareSession(id)` (`live` or a saved id) from the ⋯ sheet (the session in view) and from the Share button on each Sessions card. (On a laptop the same buttons, in the top bar and the Sessions table, download the zip.) The WebView's download listener reads the id from `/api/sessions/{id}/export` (`sessionIdFromExportUrl`) and falls back to the live session for any other download. A phone window older than this build has no `shareSession`: the live session still shares, and a saved one toasts "Update Killcam to share a saved session."
   - **The session picker:**
     - at `b474131`, a dropdown with delete;
     - rebuilt (🚧), a sortable table in a popover with "Follow live", no delete, and a session box in each page header.
   - **Saved sessions are read-only.** Mocks, Flags, Storage and Actions still act on the live app.
-- **Code:** `core/session/SessionStore.kt`: save `:75-88`, delete `:99-102`, export `:105-127`, readme `:129-140`, prune `:142-147`; `core/KillcamCore.kt:150-193`; `android/internal/ui/KillcamActivity.kt:172-198`; `dash/shell/SessionPicker.tsx`, `dash/shell/actions.ts` (🚧).
+- **Code:** `core/session/SessionStore.kt`: `save`, `delete`, `export`, `readme`, `prune`; `core/session/ReplayPage.kt` (🚧); `core/KillcamCore.kt:150-193`; `android/internal/ui/KillcamActivity.kt` (`shareBundle`, `NativeBridge.shareSession`, the download listener) and `android/internal/ui/ExportUrl.kt` (🚧); `dash/shell/SessionPicker.tsx`, `dash/shell/actions.ts` (`shareSession`, `download`), `dash/standalone/` (the page's entry and its embedded-session reader), `dashboard/replay.html`, `dashboard/vite.standalone.config.ts`, `dashboard/dev/check-standalone.mjs` (🚧).
 - **API:** HTTP:
   - `GET /api/sessions` and `POST /api/sessions {label?}`;
   - `GET /api/sessions/{id}` and `DELETE /api/sessions/{id}` (404 for the live session);
   - `GET /api/sessions/{id}/export`;
   - screenshots as in section 12.
 
-  On the phone: the bridge's `shareBundle()`.
-- **Limits:** 10 saved sessions, enforced only at startup; 300 live screenshots; ids must be 1–64 characters of letters, digits, `-` and `_`.
+  On the phone: the bridge's `shareSession(id)` and `shareBundle()` (live).
+- **Limits:** 10 saved sessions, enforced only at startup; 300 live screenshots; ids must be 1–64 characters of letters, digits, `-` and `_`. `replay.html` is the 0.7 MB page plus the session's JSON: a 12 MB session gives a 12.7 MB file, and a session at the default caps (500 calls with 128 KiB response bodies each) gave a 78 MB file that still opened and showed Network in headless Chrome in about 10 s (T-016). The zip holds the bodies three times, in `session.json`, `network.har` and `replay.html` (zipped, a real session shrinks a lot, but a bundle can still pass a 10 MB attachment cap such as JIRA's default).
 - **Survives a restart:** saved and crash sessions under `files/killcam/sessions/`, and the last shared zip in the cache.
 - **Security:** ids are checked before touching disk. A bundle holds everything captured, including unredacted bodies, and sharing sends it to any app the tester picks.
-- **Checked on:** demo server and mock server; unit tests. **Sharing from a phone has not been tried** (T-003).
-- **Tests:** `ServerTest.saveExportAndCrashRecovery`. Delete, pruning, exporting saved sessions and sharing are untested.
-- **Open items:** F-006 (share and export saved sessions; the download-listener watch-out), F-001 (the Sessions page and delete), B-015, T-013, F-018 (`screens: string[]` on `SessionSummary`, a contract change, so swagperf can link sessions by screen).
+- **Checked on:** demo server and mock server; unit tests. 2026-12-16: a bundle exported by the demo server was unzipped and its `replay.html` opened from `file://` in headless Chrome (`dashboard/dev/check-standalone.mjs --html`); the same page was checked from a fixture session in dark theme with frames, without frames and without any screenshots, on Replay and Network, and `#/mocks` redirects to Replay; the mock server with `?embed=1&fakeNative=1` recorded `shareSession` with the id of the live, a crash and a saved session, and the ⋯ sheet shares the session in view. **Sharing from a phone has not been tried** (T-003): the Android chooser, the "session not found" toast and opening the shared zip on a laptop have not run on a device; only an emulator was attached on 2026-12-16 and it was left alone.
+- **Tests:** `ServerTest.saveExportAndCrashRecovery` (both exports hold `replay.html` with their own session id, and the README names it); `ReplayPageTest` (hostile text stays inside the data tag; a template without exactly one tag gives null); `ExportUrlTest`. `ServerTest.replayDoesNotNameFramesThatWereNotKept` and `ReplayPageTest.writeToStreamsTheSameBytesAsRender` cover the frames and the streaming. Delete, pruning, `KillcamActivity.shareBundle(sessionId)` (a saved session, a deleted one), the older-bridge fallback in `actions.ts` and a browser run with hostile text in the session are untested.
+- **Open items:** F-006 (a video, or HAR as its own download for a saved session, are not covered), T-016 (the size of `replay.html`), F-001 (the Sessions page and delete), B-015, T-013, F-018 (`screens: string[]` on `SessionSummary`, a contract change, so swagperf can link sessions by screen).
 
 ## 16. Pausing capture and clearing data
 
@@ -1005,7 +1015,7 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
     - any other URL opens outside the window;
     - Back goes through WebView history, then closes;
     - insets pad the system bars, cutout and keyboard;
-    - **every download is turned into `shareBundle()`**.
+    - **every download is turned into a share**: of the session in `/api/sessions/{id}/export`, else of the live session.
   - **The page** needs cleartext to `127.0.0.1` in the app's debug network-security config. Swag Pay's already allowed it for Metro, and the sample has a debug-only overlay.
   - **The rebuilt phone layout** (🚧):
     - a 48 px top bar: live swatch, session, Mark, ⋯ and ✕;
@@ -1017,12 +1027,13 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
     |---|---|
     | `close()` | Closes the window |
     | `shareBundle()` | Zips the **live** session and opens the share sheet |
+    | `shareSession(id)` | Zips the session `id` (`live` or a saved id) and opens the share sheet; reports a session that no longer exists |
     | `getConnection()` | JSON `{port, usbCommand, wifiEnabled, wifiUrl, pin}`; `pin` only while sharing |
     | `setWifiSharing(on)` | Rebinds the server, then fires `killcam-native {type:"connection"}` on `window` |
     | `setChrome(background, light)` | Paints the status and navigation bars to match the page |
     | `copy(text)` | Native clipboard |
 
-- **Code:** `android/internal/ui/KillcamActivity.kt`: `onCreate` `:52-65`, `buildWebView` `:80-100`, `loadDashboard` `:105-119`, `NativeBridge` `:130-167`, `shareBundle` `:172-198`, `applyInsets` `:219-231`, `setChrome` `:234-241`; `dash/lib/native.ts`; `dash/shell/Embed.tsx` (🚧); `killcam/src/main/AndroidManifest.xml:11-33`.
+- **Code:** `android/internal/ui/KillcamActivity.kt`: `onCreate`, `buildWebView`, `loadDashboard`, `NativeBridge` (with `shareSession`), `shareBundle`, `applyInsets`, `setChrome` (line numbers dropped on 2026-12-16: the file changed under them); `dash/lib/native.ts`; `dash/shell/Embed.tsx` (🚧); `killcam/src/main/AndroidManifest.xml:11-33`.
 - **API:** `Killcam.open(context)`; the bridge above.
 - **Limits:** 10 load attempts, 600 ms apart. The bridge's `setWifiSharing` waits for the event, or 8,000 ms, in the dashboard.
 - **Survives a restart:** the WebView's local storage (theme, last tab).

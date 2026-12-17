@@ -7,7 +7,7 @@ import { fmt, fmtDateTime, plural } from '../lib/format';
 import { appStore } from '../state/app';
 import { navigate } from '../state/router';
 import { useStore } from '../state/store';
-import { deleteSession, exportHref, sessionDuration, sessionReason, sessionTitle } from '../shell/actions';
+import { deleteSession, sessionDuration, sessionReason, sessionTitle, shareSession } from '../shell/actions';
 import { SessionsSkeleton } from '../kit/skeletons';
 
 type Kind = 'all' | 'live' | 'crash' | 'manual';
@@ -22,15 +22,6 @@ const COLS: { key: Key; label: string; num?: boolean }[] = [
   { key: 'events', label: 'Events', num: true },
 ];
 const RANK = { Live: 0, Saved: 1, Crashed: 2 };
-
-function download(href: string) {
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = '';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
 
 /** Every session, after swagperf's History: open one to show it on the
  *  Analyse screens, export it, or delete it. */
@@ -128,6 +119,9 @@ export function SessionsPanel() {
                     <Button variant="secondary" size="sm" disabled={key(x) === selected} onClick={() => open(x)}>
                       {key(x) === selected ? 'In view' : 'Open'}
                     </Button>
+                    <Button variant="secondary" size="sm" onClick={() => shareSession(key(x))} title="Share a bug bundle of this session: session.json, network.har, screenshots and replay.html">
+                      Share
+                    </Button>
                     {!x.live && <IconBtn icon="trash" size="lg" label={`Delete ${sessionTitle(x)}`} onClick={() => void deleteSession(x)} />}
                   </Row>
                 </div>
@@ -180,7 +174,7 @@ export function SessionsPanel() {
                         <Button variant="mini" disabled={inView} onClick={() => open(x)} title={inView ? 'The Analyse screens show this session' : 'Show this session on Replay, Network, Logs and Crashes'}>
                           {inView ? 'In view' : 'Open'}
                         </Button>
-                        <Button variant="mini" onClick={() => download(exportHref(x.live ? 'live' : x.id))} title="Download a bug bundle: session.json, network.har and screenshots">
+                        <Button variant="mini" onClick={() => shareSession(x.live ? 'live' : x.id)} title="Download a bug bundle: session.json, network.har, screenshots and replay.html">
                           Export
                         </Button>
                         {!x.live && <IconBtn icon="trash" label={`Delete ${sessionTitle(x)}`} onClick={() => void deleteSession(x)} />}

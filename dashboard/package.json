@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build -c vite.standalone.config.ts",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "mock": "node dev/mock-server.mjs"
+    "mock": "node dev/mock-server.mjs",
+    "build:standalone": "tsc --noEmit && vite build -c vite.standalone.config.ts"
   },
   "dependencies": {
     "react": "19.3.0",

@@ -2,6 +2,7 @@ import { api, enc, errorMessage } from '../api/client';
 import { liveStore, reloadSessions } from '../api/live';
 import type { AppInfo, KillcamStatus, SessionSummary, TimelineEvent } from '../api/types';
 import { fmtDateTime, fmtDuration, shortClass } from '../lib/format';
+import { callNative, nativeBridge } from '../lib/native';
 import { appStore } from '../state/app';
 import { forgetBundle } from '../state/session';
 import { confirmDialog, promptDialog, toast } from '../state/ui';
@@ -74,6 +75,29 @@ export async function deleteSession(s: SessionSummary): Promise<boolean> {
 }
 
 export const exportHref = (key: string) => `api/sessions/${enc(key)}/export`;
+
+/** Starts a browser download of [href]. */
+export function download(href: string): void {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = '';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/** A bug bundle of one session (`live` or a saved id): the Android share sheet in the phone's window, a download elsewhere. */
+export function shareSession(key: string): void {
+  const bridge = nativeBridge();
+  if (!bridge) return download(exportHref(key));
+  if (typeof bridge.shareSession === 'function') {
+    callNative((b) => b.shareSession?.(key));
+    return;
+  }
+  // An older build of the phone window can share only the live session.
+  if (key === 'live') callNative((b) => b.shareBundle());
+  else toast('Update Killcam to share a saved session.', 'error');
+}
 
 /** "Live session", the tester's label, or what ended it. */
 export function sessionTitle(s: SessionSummary): string {

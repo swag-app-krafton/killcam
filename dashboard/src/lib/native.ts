@@ -4,7 +4,10 @@
  */
 export interface KillcamNativeBridge {
   close(): void;
+  /** Shares the live session. */
   shareBundle(): void;
+  /** Shares one session, `live` or a saved id (added later; feature-detect). */
+  shareSession?(sessionId: string): void;
   /** JSON string of NativeConnection. */
   getConnection(): string;
   /** Async: the server rebinds; a `killcam-native` {type:'connection'} event follows. */

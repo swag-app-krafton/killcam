@@ -14,7 +14,9 @@ deletion. `src/fonts/` holds self-hosted copies of swagperf's Google Fonts
 |---|---|
 | `npm run mock` | Mock device on :8090 (`PORT=`), serving the built dashboard. `MOCK_REQUIRE_PIN=1` asks for PIN 123456; `MOCK_NO_STORAGE=1` answers 501 for storage and Remote Config. |
 | `npm run dev` | Vite on :5173, proxying `/api` to `KILLCAM_URL` (default the mock). |
-| `npm run build` | Type-checks, then writes `../killcam-core/src/main/resources/killcam-web/`. |
+| `npm run build` | Type-checks, then writes `../killcam-core/src/main/resources/killcam-web/` (what phones load) and `../killcam-core/src/main/resources/killcam-replay/replay.html` (the page a bug bundle holds). |
+| `npm run build:standalone` | Type-checks, then writes only `replay.html`: one self-contained file with the JS, CSS and fonts inlined, so it opens from `file://`. |
+| `node dev/check-standalone.mjs <bundle.json>` | Fills the built `replay.html` with a session, opens it from `file://` in headless Chrome and checks what it shows. `--no-frames`, `--no-shots`, `--route network`, `--shot out.png`, or `--html <replay.html>` for an existing file. |
 
 Layouts: desktop; `?embed=1` for the phone's in-app window (compact bar, bottom
 tabs, sheets; uses `window.KillcamNative` when present); `?embed=devtools` for

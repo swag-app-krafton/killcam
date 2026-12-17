@@ -101,19 +101,33 @@ public class SessionStore(
         return dirOf(id).takeIf { it.isDirectory }?.deleteRecursively() ?: false
     }
 
-    /** Writes a bug bundle zip: session.json, network.har, screenshots, and a README for whoever receives it. */
+    /**
+     * Writes a bug bundle zip: session.json, network.har, screenshots, a README for whoever receives it, and
+     * replay.html, which plays the session offline (left out when the dashboard's replay page was not built into
+     * this artifact). Each part is encoded and written in turn, so the session is not held in memory several times
+     * over: this runs inside the app being debugged.
+     */
     public fun export(bundle: SessionBundle, har: JsonObject, out: OutputStream) {
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("session.json"))
             zip.write(KillcamJson.encodeToString(SessionBundle.serializer(), bundle).toByteArray())
             zip.closeEntry()
 
+            // Frames the live session evicted are named by early events but have no file: replay.html must not name them.
+            val kept = bundle.timeline.mapNotNull { it.screenshotId }.distinct().filter { screenshot(bundle.session.id, it) != null }.toSet()
+            val replayTemplate = ReplayPage.template()?.takeIf(ReplayPage::hasTag)
+            if (replayTemplate != null) {
+                val shown = bundle.copy(timeline = bundle.timeline.map { if (it.screenshotId != null && it.screenshotId !in kept) it.copy(screenshotId = null) else it })
+                zip.putNextEntry(ZipEntry("replay.html"))
+                ReplayPage.writeTo(replayTemplate, KillcamJson.encodeToString(SessionBundle.serializer(), shown), zip)
+                zip.closeEntry()
+            }
+
             zip.putNextEntry(ZipEntry("network.har"))
             zip.write(KillcamJson.encodeToString(JsonObject.serializer(), har).toByteArray())
             zip.closeEntry()
 
-            val shots = bundle.timeline.mapNotNull { it.screenshotId }.distinct()
-            for (shot in shots) {
+            for (shot in kept) {
                 val file = screenshot(bundle.session.id, shot) ?: continue
                 zip.putNextEntry(ZipEntry("screenshots/$shot.jpg"))
                 file.inputStream().use { it.copyTo(zip) }
@@ -121,12 +135,12 @@ public class SessionStore(
             }
 
             zip.putNextEntry(ZipEntry("README.txt"))
-            zip.write(readme(bundle).toByteArray())
+            zip.write(readme(bundle, hasReplay = replayTemplate != null).toByteArray())
             zip.closeEntry()
         }
     }
 
-    private fun readme(bundle: SessionBundle): String = buildString {
+    private fun readme(bundle: SessionBundle, hasReplay: Boolean): String = buildString {
         appendLine("Killcam bug bundle")
         appendLine("==================")
         appendLine("App:      ${bundle.app.appName} ${bundle.app.versionName} (${bundle.app.versionCode}) ${bundle.app.buildType}")
@@ -134,9 +148,13 @@ public class SessionStore(
         appendLine("Session:  ${bundle.session.id} (${bundle.session.reason.name.lowercase()})")
         bundle.session.crash?.let { appendLine("Crash:    ${it.exception}: ${it.message ?: ""}") }
         appendLine()
+        if (hasReplay) appendLine("replay.html    plays the session offline: unzip the whole bundle, then open it in a browser")
         appendLine("session.json   network calls, logs, crashes and the replay timeline")
         appendLine("network.har    open in Chrome DevTools, Charles or Proxyman")
         appendLine("screenshots/   frames referenced by timeline events (screenshotId)")
+        appendLine()
+        appendLine("This bundle holds request and response bodies and screenshots exactly as captured, including personal")
+        appendLine("and payment data. Share it only with people who should see them.")
     }
 
     private fun prune() {

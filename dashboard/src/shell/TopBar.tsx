@@ -1,19 +1,11 @@
 import { Button, Icon, IconButton, Swatch, Text } from '@/design';
 import { liveStore } from '../api/live';
 import { appStore, setTheme } from '../state/app';
+import { bundleStore } from '../state/session';
 import { useStore } from '../state/store';
-import { exportHref, markMoment, saveSession, toggleCapture } from './actions';
+import { markMoment, saveSession, shareSession, toggleCapture } from './actions';
 import { SessionPicker } from './SessionPicker';
 import s from './Shell.module.css';
-
-function download(href: string) {
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = '';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
 
 /** Recording, paused or reconnecting: the recording pulse is never colour alone. */
 export function CaptureStatus() {
@@ -44,6 +36,27 @@ export function TopBar({ narrow }: { narrow: boolean }) {
   const devtools = useStore(appStore, (x) => x.devtools);
   const selected = useStore(appStore, (x) => x.selected);
   const offline = conn !== 'open';
+  const standalone = useStore(appStore, (x) => x.standalone);
+  const shared = useStore(bundleStore, (x) => x.entries[selected]?.bundle?.app);
+  if (standalone) {
+    return (
+      <header className={s.top}>
+        {narrow && <IconButton icon="menu" label="Open navigation" outlined onClick={() => appStore.set({ drawerOpen: true })} />}
+        <div className={s.titleBlock}>
+          <div className={s.title}>Swag Pay Killcam</div>
+          <div className={s.subtitle}>
+            Replay of a shared session{shared ? ` · ${shared.appName} ${shared.versionName} (${shared.versionCode}) ${shared.buildType} · ${shared.deviceName}` : ''}
+          </div>
+        </div>
+        <div className={s.controls}>
+          <Button size="sm" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle colour theme">
+            <Icon name="contrast" size={14} />
+            {theme === 'dark' ? 'Dark' : 'Light'}
+          </Button>
+        </div>
+      </header>
+    );
+  }
   return (
     <header className={s.top}>
       {narrow && <IconButton icon="menu" label="Open navigation" outlined onClick={() => appStore.set({ drawerOpen: true })} />}
@@ -73,7 +86,7 @@ export function TopBar({ narrow }: { narrow: boolean }) {
         <Button size="sm" onClick={saveSession} disabled={offline}>
           Save session
         </Button>
-        <Button variant="outline" onClick={() => download(exportHref(selected))} title="Download the session as a bug bundle: session.json, network.har and screenshots">
+        <Button variant="outline" onClick={() => shareSession(selected)} title="Download the session as a bug bundle: session.json, network.har, screenshots and replay.html">
           Export .zip
         </Button>
         <Button size="sm" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle colour theme">

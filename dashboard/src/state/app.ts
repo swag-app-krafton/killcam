@@ -1,6 +1,7 @@
 import type { MockRuleInput } from '../api/types';
 import { callNative, nativeBridge } from '../lib/native';
 import { load, save } from '../lib/storage';
+import { embeddedSession } from '../standalone/embedded';
 import { createStore } from './store';
 
 export type Theme = 'dark' | 'light';
@@ -15,6 +16,8 @@ export interface AppState {
   theme: Theme;
   /** ?embed=1: the phone's in-app window (a full-screen WebView). */
   embed: boolean;
+  /** replay.html in a bug bundle: one embedded session, no phone to talk to. */
+  standalone: boolean;
   /** ?embed=devtools: iframed in React Native DevTools (host shows the brand). */
   devtools: boolean;
   /** The sidebar collapsed to a rail of two-letter codes (desktop). */
@@ -37,6 +40,7 @@ const embedParam = params.get('embed');
 export const appStore = createStore<AppState>({
   theme: load<Theme>('killcam.theme', 'dark') === 'light' ? 'light' : 'dark',
   embed: embedParam === '1',
+  standalone: embeddedSession() !== null,
   devtools: embedParam === 'devtools',
   railPinned: load<boolean>('killcam.rail', embedParam === 'devtools'),
   drawerOpen: false,

@@ -110,8 +110,9 @@ internal class KillcamActivity : Activity() {
                 if (request.isForMainFrame && loadAttempts < 10) view.postDelayed({ loadDashboard() }, 600)
             }
         }
-        // Downloads (HAR, bundles) don't work inside a WebView; share natively instead.
-        setDownloadListener { _, _, _, _, _ -> shareBundle() }
+        // Downloads (HAR, bundles) don't work inside a WebView; share natively instead: the session the
+        // download asked for, or the live one for anything else.
+        setDownloadListener { url, _, _, _, _ -> shareBundle(sessionIdFromExportUrl(url)) }
     }
 
     private fun isDashboard(uri: Uri): Boolean =
@@ -149,6 +150,12 @@ internal class KillcamActivity : Activity() {
         @JavascriptInterface
         fun shareBundle() = runOnUiThread { this@KillcamActivity.shareBundle() }
 
+        /** Shares one session, saved or crash: its id, or `live`. */
+        @JavascriptInterface
+        fun shareSession(sessionId: String) = runOnUiThread {
+            this@KillcamActivity.shareBundle(sessionId.takeIf { it != "live" })
+        }
+
         @JavascriptInterface
         fun getConnection(): String {
             val core = runtime?.core ?: return "{}"
@@ -183,15 +190,19 @@ internal class KillcamActivity : Activity() {
 
     // ------------------------------------------------------------- actions ---
 
-    /** Zips the live session and hands it to the share sheet (Slack, Gmail, Drive, JIRA…). */
-    private fun shareBundle() {
+    /**
+     * Zips a session and hands it to the share sheet (Slack, Gmail, Drive, JIRA…): [sessionId], or the live
+     * session when it is null. A session that was deleted since the page listed it is reported, not shared empty.
+     */
+    private fun shareBundle(sessionId: String? = null) {
         val rt = runtime ?: return
         toast("Preparing bug bundle…")
         thread(isDaemon = true) {
             val result = runCatching {
+                val bundle = if (sessionId == null) rt.core.liveBundle() else rt.core.bundle(sessionId)
+                    ?: error("Session not found. It may have been deleted.")
                 val dir = File(cacheDir, "killcam-share").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
-                val bundle = rt.core.liveBundle()
                 val file = File(dir, "killcam-${bundle.session.id}.zip")
                 file.outputStream().use { rt.core.sessions.export(bundle, rt.core.har(bundle), it) }
                 FileProvider.getUriForFile(this, "$packageName.killcam.files", file)
