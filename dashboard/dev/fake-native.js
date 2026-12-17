@@ -31,6 +31,10 @@
       log('shareBundle', []);
       toast('Preparing bug bundle…');
     },
+    shareSession: function (sessionId) {
+      log('shareSession', [sessionId]);
+      toast('Preparing bug bundle…');
+    },
     getConnection: function () {
       log('getConnection', []);
       return JSON.stringify({

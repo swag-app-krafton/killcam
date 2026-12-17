@@ -162,6 +162,8 @@ export function sessionKeyFor(sessionId: string): string {
   return sessionId === liveStore.get().sessionId ? 'live' : sessionId;
 }
 
+/** Frames of a session in a bug bundle sit beside replay.html in `screenshots/`; on a phone they come from its server. */
 export function screenshotUrl(key: string, screenshotId: string): string {
+  if (appStore.get().standalone) return `screenshots/${enc(screenshotId)}.jpg`;
   return `api/sessions/${enc(key)}/screenshots/${enc(screenshotId)}`;
 }

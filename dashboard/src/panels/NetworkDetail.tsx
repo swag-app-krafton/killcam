@@ -55,6 +55,7 @@ export function mockInputFromCall(c: NetworkCall): MockRuleInput {
 export function NetworkDetail({ summary, view, onClose, closeOnBack }: { summary: NetworkSummary; view: SessionView; onClose: () => void; closeOnBack?: boolean }) {
   const tab = useStore(tabStore, (x) => x.tab);
   const live = view.kind === 'live';
+  const standalone = useStore(appStore, (x) => x.standalone);
   const saved = view.calls?.find((c) => c.id === summary.id) ?? null;
   const { data, error, loading } = useAsync<NetworkCall | null>(
     (signal) => (live ? api.get<NetworkCall>(`network/${enc(summary.id)}`, undefined, signal) : Promise.resolve(saved)),
@@ -85,10 +86,14 @@ export function NetworkDetail({ summary, view, onClose, closeOnBack }: { summary
       actions={
         <>
           <CopyAction text={summary.url} label="Copy URL" iconOnly />
-          <Button variant="mini" onClick={mockThis} disabled={!call} title="Create a mock rule that returns this response">
-            Mock this
-          </Button>
-          <RepeatButton call={call} live={live} />
+          {!standalone && (
+            <>
+              <Button variant="mini" onClick={mockThis} disabled={!call} title="Create a mock rule that returns this response">
+                Mock this
+              </Button>
+              <RepeatButton call={call} live={live} />
+            </>
+          )}
         </>
       }
       bar={

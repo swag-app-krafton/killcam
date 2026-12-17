@@ -6,7 +6,7 @@ import { useHighlightTarget } from '../lib/highlight';
 import { useHotkeys } from '../lib/hooks';
 import { useIsNarrow } from '../lib/media';
 import { appStore } from '../state/app';
-import { useRoute, type Panel } from '../state/router';
+import { navigate, useRoute, type Panel } from '../state/router';
 import { useStore } from '../state/store';
 import { BottomTabs, EmbedStrips, EmbedTopBar } from './Embed';
 import { ConnectionBanner, PageHeader } from './PageHeader';
@@ -47,6 +47,7 @@ export function AppShell() {
   const route = useRoute();
   const embed = useStore(appStore, (x) => x.embed);
   const devtools = useStore(appStore, (x) => x.devtools);
+  const standalone = useStore(appStore, (x) => x.standalone);
   const rail = useStore(appStore, (x) => x.railPinned);
   const drawerOpen = useStore(appStore, (x) => x.drawerOpen);
   const needPin = useStore(authStore, (x) => x.needPin);
@@ -54,6 +55,8 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   const screen = screenOf(route.panel);
   const Page = PAGES[route.panel];
+  // A shared replay holds one session: the screens that act on a phone are not there.
+  const blocked = standalone && !screen.session;
 
   useHighlightTarget(useCallback(() => mainRef.current, []));
 
@@ -64,6 +67,10 @@ export function AppShell() {
       el?.select();
     },
   });
+
+  useEffect(() => {
+    if (blocked) navigate('replay', { replace: true });
+  }, [blocked]);
 
   // A screen change starts at the top of the page and closes the drawer.
   useEffect(() => {
@@ -91,12 +98,14 @@ export function AppShell() {
         <main ref={mainRef} className={s.main} id="main">
           <div className={FILL.includes(route.panel) ? `${s.page} ${s.fill}` : s.page}>
             {!embed && <PageHeader screen={screen} />}
-            {!embed && <ConnectionBanner />}
-            <BreakpointTray />
-            <ConditionsBanner />
-            <Suspense fallback={<RouteSkeleton panel={route.panel} />}>
-              <Page />
-            </Suspense>
+            {!embed && !standalone && <ConnectionBanner />}
+            {!standalone && <BreakpointTray />}
+            {!standalone && <ConditionsBanner />}
+            {!blocked && (
+              <Suspense fallback={<RouteSkeleton panel={route.panel} />}>
+                <Page />
+              </Suspense>
+            )}
           </div>
         </main>
         {embed && <BottomTabs />}

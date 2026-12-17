@@ -12,7 +12,7 @@ import { navigate, replaceRoute, useRoute, type Panel } from '../state/router';
 import { useSessionView } from '../state/session';
 import { useStore } from '../state/store';
 import { toast } from '../state/ui';
-import { markMoment, saveSession, sessionReason, sessionTitle, toggleCapture } from './actions';
+import { markMoment, saveSession, sessionReason, sessionTitle, shareSession, toggleCapture } from './actions';
 import { SCREENS, TAB_IDS, screenOf } from './routes';
 import s from './Shell.module.css';
 
@@ -86,8 +86,8 @@ function OverflowSheet({ page, setPage, onClose }: { page: 'menu' | 'connect'; s
         <SheetItem
           icon={<KIcon name="package" size={18} />}
           label="Share bug bundle"
-          hint="Zip the session (calls, logs, screenshots) and share it."
-          onClick={then(() => callNative((b) => b.shareBundle()))}
+          hint="Zip the session in view (calls, logs, screenshots and a replay page) and share it."
+          onClick={then(() => shareSession(appStore.get().selected))}
         />
       )}
       <SheetItem

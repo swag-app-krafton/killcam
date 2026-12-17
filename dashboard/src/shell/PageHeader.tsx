@@ -37,6 +37,7 @@ export function SessionBox() {
   const status = useStore(liveStore, (x) => x.status);
   const conn = useStore(liveStore, (x) => x.conn);
   const selected = useStore(appStore, (x) => x.selected);
+  const standalone = useStore(appStore, (x) => x.standalone);
   const savedApp = useStore(bundleStore, (x) => (selected === 'live' ? undefined : x.entries[selected]?.bundle?.app));
   const live = view.kind === 'live';
   const app = live ? info : (savedApp ?? null);
@@ -64,7 +65,7 @@ export function SessionBox() {
           <Spacer />
           {live ? (
             <Badge tone="c1">Live</Badge>
-          ) : (
+          ) : standalone ? null : (
             <Button variant="quiet" onClick={() => appStore.set({ selected: 'live' })} title="Show the live session">
               Saved session · go to live
             </Button>

@@ -11,8 +11,11 @@ import s from './Shell.module.css';
 export function Sidebar({ rail, drawer, onNavigate }: { rail: boolean; drawer: boolean; onNavigate?: () => void }) {
   const { panel } = useRoute();
   const devtools = useStore(appStore, (x) => x.devtools);
+  const standalone = useStore(appStore, (x) => x.standalone);
   const info = useStore(liveStore, (x) => x.info);
   const full = !rail;
+  // A shared replay shows the session screens only: the rest act on a phone.
+  const shown = SCREENS.filter((x) => !standalone || x.session);
   return (
     <nav aria-label="Primary" className={`${s.nav} ${drawer ? s.navDrawer : rail ? s.navRail : ''}`}>
       {/* In React Native DevTools the host already shows the product name. */}
@@ -28,13 +31,13 @@ export function Sidebar({ rail, drawer, onNavigate }: { rail: boolean; drawer: b
           )}
         </Row>
       )}
-      {GROUPS.map((g) => (
+      {GROUPS.filter((g) => shown.some((x) => x.group === g)).map((g) => (
         <div key={g} className={s.group}>
           <Text as="div" variant="label" nowrap className={s.groupLabel}>
             {full ? g : '—'}
           </Text>
           <Stack gap={2}>
-            {SCREENS.filter((x) => x.group === g).map((x) => (
+            {shown.filter((x) => x.group === g).map((x) => (
               <a key={x.id} href={`#/${x.id}`} className={s.item} title={x.label} aria-current={x.id === panel ? 'page' : undefined} onClick={onNavigate}>
                 <span className={s.mark}>{full ? String(SCREENS.indexOf(x) + 1).padStart(2, '0') : x.code}</span>
                 {full && <span>{x.label}</span>}
@@ -48,9 +51,19 @@ export function Sidebar({ rail, drawer, onNavigate }: { rail: boolean; drawer: b
         {!drawer && <IconButton icon={rail ? 'chevronsRight' : 'chevronsLeft'} label={rail ? 'Expand sidebar' : 'Collapse sidebar'} outlined onClick={toggleRail} />}
         {full && (
           <Text as="div" variant="caption">
-            Killcam {info?.killcamVersion ?? ''}
-            <br />
-            in {info ? `${info.appName} ${info.versionName}` : 'the app'}
+            {standalone ? (
+              <>
+                Killcam replay
+                <br />
+                of a shared session
+              </>
+            ) : (
+              <>
+                Killcam {info?.killcamVersion ?? ''}
+                <br />
+                in {info ? `${info.appName} ${info.versionName}` : 'the app'}
+              </>
+            )}
           </Text>
         )}
       </Row>

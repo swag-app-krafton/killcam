@@ -97,8 +97,10 @@ Screens, flags, MMKV instances, Remote Config and actions are opt-in, as describ
 | **React Native DevTools** | Add the [Rozenite plugin](rozenite-plugin/README.md); Killcam appears as a panel next to Rozenite's own |
 
 Long-press the bubble to **mark the moment** a bug happened. It's bookmarked on the
-timeline with a screenshot. **Share bug bundle** zips the session (`session.json`,
-`network.har`, screenshots) and opens the Android share sheet, ready for Slack or JIRA.
+timeline with a screenshot. **Share bug bundle** zips the session in view (`session.json`,
+`network.har`, screenshots, a `README.txt` and `replay.html`, which plays the session offline when opened in a
+browser from the unzipped folder) and opens the Android share sheet, ready for Slack or JIRA. The bundle holds
+bodies and screenshots as captured, so share it only with people who should see them.
 
 ## Day to day: `kc`
 

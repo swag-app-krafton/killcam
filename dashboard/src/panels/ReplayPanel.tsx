@@ -488,6 +488,9 @@ const FeedRow = memo(function FeedRow({ item: it, active, future, rel, onOpen }:
 /** Keeps the previous frame until the next has loaded, so playback does not flash. */
 function ShotImage({ src, alt }: { src: string; alt: string }) {
   const [shown, setShown] = useState(src);
+  // Tied to the src that failed, so a late error can never be undone by a re-render for the next frame.
+  const [missingSrc, setMissingSrc] = useState<string | null>(null);
+  const standalone = useStore(appStore, (x) => x.standalone);
   useEffect(() => {
     if (src === shown) return;
     let cancelled = false;
@@ -498,7 +501,10 @@ function ShotImage({ src, alt }: { src: string; alt: string }) {
       cancelled = true;
     };
   }, [src, shown]);
-  return <img className={s.shot} src={shown} alt={alt} draggable={false} />;
+  // In a bug bundle the frames sit beside replay.html; opened without the folder (from a zip preview), say what to do.
+  // Frames the app no longer held when the bundle was made are not named by the page at all (SessionStore.export).
+  if (standalone && missingSrc === shown) return <div className={s.noShot}>Frame not found. Unzip the whole bundle, then open replay.html from the folder.</div>;
+  return <img className={s.shot} src={shown} alt={alt} draggable={false} onError={() => setMissingSrc(shown)} />;
 }
 
 // -------------------------------------------------------------- scrubber --

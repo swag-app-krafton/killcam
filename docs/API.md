@@ -64,7 +64,7 @@ than the last 300, or for a one-shot body when no edited body is given.
 | GET | `/api/sessions/{id}` | | `SessionBundle` (`live` works too) |
 | DELETE | `/api/sessions/{id}` | | `204` |
 | GET | `/api/sessions/{id}/screenshots/{screenshotId}` | | `image/jpeg` |
-| GET | `/api/sessions/{id}/export` | | `application/zip` bug bundle: `session.json`, `network.har`, `screenshots/*.jpg` |
+| GET | `/api/sessions/{id}/export` | | `application/zip` bug bundle: `session.json`, `network.har`, `screenshots/*.jpg`, `replay.html` and `README.txt`. `replay.html` plays the session offline when opened from the unzipped folder; it is left out of a build that did not include the replay page, and it does not name frames the session no longer had a file for. |
 
 `{id}` may be the literal `live` for the current session.
 
@@ -248,6 +248,7 @@ Only the dashboard served by the local server is ever loaded in that WebView.
 |---|---|
 | `close()` | Dismisses the in-app window |
 | `shareBundle()` | Zips the live session and opens the Android share sheet |
+| `shareSession(sessionId)` | Zips one session, `live` or a saved or crash session's id, and opens the Android share sheet; toasts if that session no longer exists. Absent in older builds of the phone window, so feature-detect it |
 | `getConnection(): string` | JSON `{ port, usbCommand, wifiEnabled, wifiUrl, pin }` |
 | `setWifiSharing(enabled)` | Rebinds the server; fires `killcam-native` `{type:"connection"}` on `window` when done |
 | `setChrome(background, light)` | Paints the status/navigation bar strips to match the page theme |
