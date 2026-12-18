@@ -135,13 +135,13 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Commit:**
 
 ### T9 — Mark the moment and share the bug bundle
-- **Files:** `IOS/KillcamIos.kt`, `IOS/IosShare.kt`, `IOST/ReplayTest.kt`
+- **Files:** `IOS/KillcamIos.kt`, `IOS/IosInspectorWindow.kt` (share sheet), `IOST/ReplayTest.kt`
 - **Change:** `mark` bookmarks with a frame; the bundle (session JSON, network export, screenshots) is zipped and handed
   to the iOS share sheet.
 - **Blocked by:** T8, killcam-core/T7
 - **Covers:** AC-9
 - **Verify:** `TEST --tests '*ReplayTest*'`
-- **Status:** todo
+- **Status:** in-progress (mark, frame on mark and the zip export pass in tests; the share sheet is checked on the iPhone 13)
 - **Commit:**
 
 ### T10 — Open the in-app window with the native bridge
