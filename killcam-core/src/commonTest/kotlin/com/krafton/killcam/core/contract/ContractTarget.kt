@@ -52,7 +52,7 @@ internal class ContractTarget(platformName: String = "ios") : ContractHost {
         KillcamCore(
             ContractPlatform(platformName),
             // Away from 8090, so a running dashboard or demo cannot answer for the suite.
-            CoreConfig(dataDir = Path(dir, "killcam"), port = 19_000 + Random.nextInt(0, 900)),
+            CoreConfig(dataDir = Path(dir, "killcam"), port = 19_000 + Random.nextInt(0, 10_000)),
         )
     override val port: Int = core.start()
 
