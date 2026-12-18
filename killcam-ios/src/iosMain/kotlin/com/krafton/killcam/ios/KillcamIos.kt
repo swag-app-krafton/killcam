@@ -54,6 +54,8 @@ public object KillcamIos {
     private val pendingInfo = LinkedHashMap<String, String>()
     private val flagListeners = LinkedHashMap<Any, FlagChangeListener>()
 
+    private var trigger: IosTrigger? = null
+
     private val core: KillcamCore? get() = synchronized(lock) { running }
 
     public val isInstalled: Boolean get() = core != null
@@ -65,13 +67,13 @@ public object KillcamIos {
     public val localUrl: String? get() = port.takeIf { it != 0 }?.let { "http://127.0.0.1:$it" }
 
     /** Starts Killcam. Returns false, and logs why, if the server could not start. */
-    public fun start(): Boolean = startWith(locateAssets())
+    public fun start(): Boolean = startWith(locateAssets(), withUi = true)
 
     /** [start], naming the build the dashboard shows (the Xcode configuration, as `devDebug` names an Android build). */
-    public fun start(buildType: String): Boolean = startWith(locateAssets(), buildType = buildType)
+    public fun start(buildType: String): Boolean = startWith(locateAssets(), buildType = buildType, withUi = true)
 
     /** [start] with the dashboard's files (and optionally the data folder) given; tests use it, since a test binary has no framework bundle to read them from. */
-    internal fun startWith(assets: AssetSource?, dataDir: Path? = null, main: CoroutineDispatcher = Dispatchers.Main, buildType: String? = null): Boolean = synchronized(lock) {
+    internal fun startWith(assets: AssetSource?, dataDir: Path? = null, main: CoroutineDispatcher = Dispatchers.Main, buildType: String? = null, withUi: Boolean = false): Boolean = synchronized(lock) {
         if (running != null) return true
         val platform = IosPlatform(main, buildType)
         val core = KillcamCore(platform, CoreConfig(dataDir = dataDir ?: dataDirectory()), flags = flags, actions = actions, endpoints = endpoints)
@@ -86,12 +88,15 @@ public object KillcamIos {
             return false
         }
         running = core
+        if (withUi) trigger = IosTrigger(core) { mark("Bubble") }.also { it.start() }
         true
     }
 
     /** Stops the server and forgets what the app registered; for tests, since an app starts Killcam once per launch. */
     public fun stop() {
         synchronized(lock) {
+            trigger?.stop()
+            trigger = null
             running?.stop()
             running = null
             flags = FlagRegistry()
@@ -103,6 +108,14 @@ public object KillcamIos {
     }
 
     // ------------------------------------------------------------------ network --
+
+    /** Opens the in-app window now, as a shake or the bubble does. False before [start] or while the app has no foreground scene. */
+    public fun open(): Boolean = trigger?.window?.open() ?: false
+
+    /** Closes the in-app window. */
+    public fun close() {
+        trigger?.window?.close()
+    }
 
     /** Header names whose values Killcam masks before storing a call, besides the credentials it masks always. */
     public fun redactHeaders(names: Collection<String>) {

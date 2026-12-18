@@ -151,7 +151,7 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T2, T9
 - **Covers:** AC-10, AC-11
 - **Verify:** `TEST --tests '*WindowTest*'`
-- **Status:** todo
+- **Status:** in-progress (window, bridge script, loopback-only navigation and share sheet are in and unit-tested for the pure parts; opening it on a screen is checked on the device)
 - **Commit:**
 
 ### T11 — Open it by shake by default, or by the bubble when chosen
@@ -161,7 +161,7 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T10, killcam-core/T12
 - **Covers:** AC-10
 - **Verify:** `TEST --tests '*TriggerTest*'`
-- **Status:** todo
+- **Status:** in-progress (shake from the accelerometer, so on a device only: the simulator has none; the bubble and the stored choice applied live are in; both checked on the device)
 - **Commit:**
 
 ### T12 — Share over Wi-Fi with the PIN
