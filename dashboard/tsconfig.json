@@ -32,7 +32,8 @@
   "include": [
     "src",
     "vite.config.ts",
-    "vite.standalone.config.ts"
+    "vite.standalone.config.ts",
+    "vitest.config.ts"
   ],
   "exclude": [
     "src/design/**/*.test.ts",

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Badge, Banner, Button, CodeBlock, DescriptionList, EmptyState, ExpandableTable, FlushCard, Row, SearchInput, Spacer, Stack, Stat, StatGrid, StatusPill, Text, type ExpandableColumn } from '@/design';
-import { api, errorMessage, isUnavailable } from '../api/client';
+import { api, errorMessage, isNotIntegrated, isUnavailable } from '../api/client';
+import { NotIntegratedNotice } from '../kit/NotIntegrated';
 import { liveStore, reloadFlags } from '../api/live';
 import type { RemoteConfigFetchStatus, RemoteConfigInfo, RemoteConfigSource, RemoteConfigValue } from '../api/types';
 import { JsonBlock, tryParseJson } from '../kit/console';
@@ -57,6 +58,7 @@ export function RemoteConfigPanel() {
   };
 
   if (res.error && !fetched) {
+    if (isNotIntegrated(res.error)) return <NotIntegratedNotice error={res.error} />;
     return isUnavailable(res.error) ? (
       <EmptyState title="Firebase Remote Config is not available in this build">
         Killcam reads Remote Config when the app includes com.google.firebase:firebase-config and initialises a default FirebaseApp. Other flags keep working in Flags.

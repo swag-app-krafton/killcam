@@ -19,12 +19,13 @@ import {
   TextAreaField,
   numCell,
 } from '@/design';
-import { api, apiUrl, enc, errorMessage, isUnavailable } from '../api/client';
+import { api, apiUrl, enc, errorMessage, isNotIntegrated, isUnavailable } from '../api/client';
 import type { Cell, DbInfo, FileEntry, FileRoot, MmkvEntry, MmkvInstance, MmkvValueType, PrefEntry, PrefFile, PrefType, QueryResult } from '../api/types';
 import { ConsoleBlock, ConsolePre, JsonBlock, hexDump, tryParseJson } from '../kit/console';
 import { IconBtn, SelectInput, TextInput } from '../kit/controls';
 import { ValueEditor, validateValue, type ValueType } from '../kit/editors';
 import { KIcon } from '../kit/Icon';
+import { NotIntegratedNotice } from '../kit/NotIntegrated';
 import { Bone } from '../kit/Skeleton';
 import { EntriesSkeleton, FileRowsSkeleton, FilesSkeleton, StoreSkeleton, TableRowsSkeleton, TextLinesSkeleton } from '../kit/skeletons';
 import { Dock, KDialog } from '../kit/overlays';
@@ -87,6 +88,7 @@ const UNAVAILABLE: Record<string, { title: string; body: ReactNode }> = {
 };
 
 function LoadError({ what, error, onRetry }: { what: keyof typeof UNAVAILABLE; error: unknown; onRetry?: () => void }) {
+  if (isNotIntegrated(error)) return <NotIntegratedNotice error={error} />;
   if (isUnavailable(error)) return <EmptyState title={UNAVAILABLE[what].title}>{UNAVAILABLE[what].body}</EmptyState>;
   return (
     <EmptyState title="Could not load this store" actions={onRetry && <Button variant="outline" onClick={onRetry}>Try again</Button>}>

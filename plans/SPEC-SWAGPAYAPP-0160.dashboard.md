@@ -16,6 +16,10 @@ Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/bl
 **Choices.** `dashboard/src/design/` is never edited; new pieces go in `dashboard/src/kit/`. Copy follows the repo's
 wording rules (British spelling, status never by colour alone). `TEST` is `(cd dashboard && npm test)`.
 
+**Departure (T1).** The dashboard had no test runner, so T1 adds `vitest` (`npm test`, `vitest.config.ts`); the vendored
+design system's own tests stay out of the run. Components are tested by rendering to markup, which needs no DOM library.
+A not-integrated answer is turned into a typed failure in `api/client.ts`, so the panels change in one line each.
+
 ### T1 — Add the new wire types
 - **Files:** `dashboard/src/api/types.ts`
 - **Change:** `platform` on info and status, the not-integrated payload, the trigger setting. Lands with
@@ -23,8 +27,8 @@ wording rules (British spelling, status never by colour alone). `TEST` is `(cd d
 - **Blocked by:** killcam-core/T10, killcam-core/T11, killcam-core/T12
 - **Covers:** none
 - **Verify:** `(cd dashboard && npx tsc --noEmit)`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T2 — Show a not-integrated panel as a warning with a TODO line
 - **Files:** `dashboard/src/kit/NotIntegrated.tsx`, `dashboard/src/kit/NotIntegrated.test.tsx`,
@@ -34,8 +38,8 @@ wording rules (British spelling, status never by colour alone). `TEST` is `(cd d
 - **Blocked by:** T1
 - **Covers:** AC-6
 - **Verify:** `TEST -- NotIntegrated`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T3 — Show the platform and the iOS connection steps
 - **Files:** `dashboard/src/shell/TopBar.tsx`, `dashboard/src/shell/Embed.tsx`, `dashboard/src/shell/SessionDetails.tsx`

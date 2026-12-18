@@ -1,4 +1,5 @@
 import { createStore } from '../state/store';
+import type { NotIntegratedBody } from './types';
 
 /** An HTTP failure from the device, carrying the `{ error }` code when there is one. */
 export class ApiFailure extends Error {
@@ -20,9 +21,34 @@ export function errorMessage(e: unknown): string {
   return String(e);
 }
 
-/** 501 from a storage provider that this build does not expose (e.g. "prefs_unavailable"). */
+/** A panel the platform has no source for: the route answers 200 with `{ status: "not_integrated", panel, todo }`. */
+export class NotIntegratedFailure extends ApiFailure {
+  readonly panel: string;
+  readonly todo: string;
+  constructor(body: NotIntegratedBody) {
+    super(501, 'not_integrated');
+    this.panel = body.panel;
+    this.todo = body.todo;
+  }
+}
+
+export function isNotIntegrated(e: unknown): e is NotIntegratedFailure {
+  return e instanceof NotIntegratedFailure;
+}
+
+/** The build does not expose this source: a not-integrated answer, or a 501 such as "prefs_unavailable". */
 export function isUnavailable(e: unknown): e is ApiFailure {
-  return e instanceof ApiFailure && e.status === 501;
+  return e instanceof NotIntegratedFailure || (e instanceof ApiFailure && e.status === 501);
+}
+
+function asNotIntegrated(value: unknown): NotIntegratedBody | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const v = value as Record<string, unknown>;
+    if (v.status === 'not_integrated' && typeof v.panel === 'string' && typeof v.todo === 'string') {
+      return { status: 'not_integrated', panel: v.panel, todo: v.todo };
+    }
+  }
+  return null;
 }
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -154,7 +180,12 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     if (res.status === 204) return undefined as T;
     if (opts.bytes) return (await res.arrayBuffer()) as T;
     const type = res.headers.get('content-type') ?? '';
-    if (!opts.text && type.includes('json')) return (await res.json()) as T;
+    if (!opts.text && type.includes('json')) {
+      const body: unknown = await res.json();
+      const missing = asNotIntegrated(body);
+      if (missing) throw new NotIntegratedFailure(missing);
+      return body as T;
+    }
     return (await res.text()) as T;
   }
 }
