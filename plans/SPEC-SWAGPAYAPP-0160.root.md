@@ -38,8 +38,8 @@ either.
 - **Blocked by:** killcam-core/T10, killcam-core/T11, killcam-core/T12
 - **Covers:** none
 - **Verify:** `grep -q '/api/settings/trigger' docs/API.md && grep -q 'not_integrated' docs/API.md && grep -q 'frame-ancestors' docs/API.md`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T3 — Describe adding Killcam to an iOS app
 - **Files:** `README.md`

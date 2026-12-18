@@ -18,6 +18,24 @@ works both when served from the device and behind the Vite dev proxy.
 
 Failures return `{ "error": "..." }` with `401` (`pin_required`), `403`, `404` or `400`.
 
+Every response carries `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:*`, so the
+dashboard can be framed by the in-app window and by swagperf, which loads it from a forwarded loopback port, and by no
+other origin.
+
+The same API is served by the Android agent and the iOS agent. `AppInfo` and `KillcamStatus` carry `platform`
+(`"android"` or `"ios"`), which the dashboard uses to word the USB step (`adb forward` or `iproxy`).
+
+### A panel the platform has no source for
+Storage panels (prefs, databases, files, MMKV) and Remote Config need a source the host provides. When there is none,
+their routes answer `200` with
+
+```json
+{ "status": "not_integrated", "panel": "prefs", "todo": "TODO: …" }
+```
+
+(`panel` is `prefs`, `db`, `files`, `mmkv` or `remote-config`), and the dashboard shows it as a warning in place of the
+panel. This replaces the older `501 *_unavailable` answers.
+
 ## Endpoints
 
 ### Session and status
@@ -208,7 +226,7 @@ stores use Rozenite's `@rozenite/storage-plugin` (see rozenite-plugin/README.md)
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| GET | `/api/mmkv` | | `MmkvInstance[]` (`501 mmkv_unavailable` without com.tencent:mmkv) |
+| GET | `/api/mmkv` | | `MmkvInstance[]`, or not integrated without com.tencent:mmkv |
 | GET | `/api/mmkv/{id}` | | `MmkvEntry[]` |
 | PUT | `/api/mmkv/{id}` | `{ key, type, value }` | `MmkvEntry` |
 | DELETE | `/api/mmkv/{id}?key=...` | | `204` |
@@ -224,7 +242,7 @@ value), so testers override through the existing Flags API.
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/api/remote-config` | `RemoteConfigInfo` (`501 remote_config_unavailable`) |
+| GET | `/api/remote-config` | `RemoteConfigInfo`, or not integrated |
 | POST | `/api/remote-config/fetch` | `RemoteConfigInfo` after fetch (min interval 0) + activate |
 
 ### Actions
@@ -233,6 +251,12 @@ value), so testers override through the existing Flags API.
 | GET | `/api/actions` | | `ActionInfo[]` |
 | POST | `/api/actions/{id}` | | `ActionResult` |
 | POST | `/api/deeplink` | `{ uri }` | `ActionResult` |
+
+### Settings
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/settings/trigger` | | `{ trigger: "shake" \| "bubble" }`: how a tester opens Killcam on the device |
+| PUT | `/api/settings/trigger` | `{ trigger }` | the same; stored on the device, it outlives a restart and wins over the app's default (shake) |
 
 ### Static
 `GET /` serves `index.html`, and `GET /assets/*` serves the built dashboard.

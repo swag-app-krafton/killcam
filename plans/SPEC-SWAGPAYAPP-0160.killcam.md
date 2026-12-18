@@ -27,7 +27,7 @@ Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/bl
 - **Blocked by:** killcam-core/T8, killcam-core/T10
 - **Covers:** AC-1
 - **Verify:** `TEST && ./gradlew -q :sample:assembleDebug`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T2 — Make shake the default and the bubble opt-in
