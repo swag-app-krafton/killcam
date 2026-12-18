@@ -174,12 +174,12 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Commit:** see git log
 
 ### T13 — Fill the logs panel
-- **Files:** `IOS/IosLogReader.kt`, `IOST/PanelsTest.kt`
-- **Change:** `log` and `event` entries, and the app's own unified-log lines read from the current process's log store.
+- **Files:** `killcam-ios/swift/Killcam.swift`
+- **Change:** `log` and `event` entries, and the app's own unified-log lines (its subsystem and `NSLog`) read by the Swift bridge from the current process's log store, since Kotlin/Native has no OSLog binding.
 - **Blocked by:** T1
 - **Covers:** none
-- **Verify:** `TEST --tests '*PanelsTest*'`
-- **Status:** todo
+- **Verify:** run Debug-Dev on the simulator; `/api/logs` lists the app's `NSLog` lines
+- **Status:** done
 - **Commit:**
 
 ### T14 — Mark traces with Android's marker

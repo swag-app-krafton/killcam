@@ -6,7 +6,9 @@ import com.krafton.killcam.core.KillcamCore
 import com.krafton.killcam.core.model.Trigger
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationState
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
@@ -21,7 +23,9 @@ internal class IosTrigger(private val core: KillcamCore, private val mark: () ->
     private val bubble = IosBubble(onOpen = { window.open() }, onMark = mark)
 
     fun start() {
-        apply()
+        // Not applied here: `start()` runs in the app's `init`, before UIKit has a scene, and the bubble needs one. The
+        // choice is applied on the next main-queue turn (app already active) or when the app becomes active.
+        dispatch_async(dispatch_get_main_queue()) { if (UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive) apply() }
         core.trigger.onChange { dispatch_async(dispatch_get_main_queue()) { apply() } }
         NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) { apply() }
     }

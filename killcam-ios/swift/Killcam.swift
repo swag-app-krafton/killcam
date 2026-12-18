@@ -9,6 +9,7 @@
 // implements and installs with `IosNetworkInspection` so each call the app sends passes through Killcam.
 import Foundation
 import KillcamKit
+import OSLog
 import SwagCore
 import UIKit
 
@@ -19,6 +20,7 @@ enum Killcam {
         // The app's own credential headers, so Killcam masks them without the app naming any.
         KillcamIos.shared.redactHeaders(names: Array(IosNetworkInspection.shared.credentialHeaders))
         IosNetworkInspection.shared.install(inspector: NetworkBridge())
+        LogBridge.shared.start()
     }
 
     /// The dashboard's address on the phone, for the Wi-Fi sharing screen and the logs.
@@ -103,6 +105,46 @@ private final class NetworkBridge: NSObject, SwagCore.NetworkInspector {
         case "network_switch": return .networkSwitch
         case "canceled": return .canceled
         default: return .timeout
+        }
+    }
+}
+
+
+/// Reads the app's own unified-log lines (`Logger`, `os_log`) from the current process's store and shows them in Killcam's
+/// Logs panel. It keeps the app's own subsystem and the lines with none (`NSLog`), so the system's lines do not bury
+/// the app's, and leaves out Killcam's own server lines.
+private final class LogBridge {
+    static let shared = LogBridge()
+    private var timer: Timer?
+    private var since = Date()
+
+    func start() {
+        guard timer == nil, let subsystem = Bundle.main.bundleIdentifier else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            DispatchQueue.global(qos: .utility).async { self?.drain(subsystem: subsystem) }
+        }
+    }
+
+    private func drain(subsystem: String) {
+        guard let store = try? OSLogStore(scope: .currentProcessIdentifier) else { return }
+        let from = store.position(date: since)
+        guard let entries = try? store.getEntries(at: from) else { return }
+        var latest = since
+        for case let entry as OSLogEntryLog in entries where (entry.subsystem == subsystem || entry.subsystem.isEmpty) && entry.date > since {
+            if entry.composedMessage.contains("(io.ktor.") { continue }
+            KillcamIos.shared.log(level: Self.level(entry.level), tag: entry.category, message: entry.composedMessage)
+            if entry.date > latest { latest = entry.date }
+        }
+        since = latest
+    }
+
+    private static func level(_ level: OSLogEntryLog.Level) -> KillcamIosLevel {
+        switch level {
+        case .debug: return .debug
+        case .info, .notice: return .info
+        case .error: return .error
+        case .fault: return .error
+        default: return .info
         }
     }
 }
