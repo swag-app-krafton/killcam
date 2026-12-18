@@ -1,0 +1,208 @@
+---
+spec: SPEC-SWAGPAYAPP-0160
+spec_blob: 3d468914a234b7f0eb518a32dc7328376b9ced74
+spec_repo_commit: cfdfd01f918f648533314e6138e533ed8b8b75bd
+site: {repo: killcam, path: killcam-core/}
+branch: spec/SPEC-SWAGPAYAPP-0160
+status: draft
+approved_by:
+pipeline_version: core@cfdfd01+sp@unavailable+pt@unavailable
+---
+
+Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/blob/cfdfd01f918f648533314e6138e533ed8b8b75bd/swagpayapp/specs/SPEC-SWAGPAYAPP-0160.md) · Intent: [INT-SWAGPAYAPP-0154](https://github.com/swag-app-krafton/kinvrs-canon/blob/cfdfd01f918f648533314e6138e533ed8b8b75bd/swagpayapp/intents/INT-SWAGPAYAPP-0154.md)
+
+**Pinned to the spec's pull request branch**, not to the spec repository's `main`: the spec is under review. Re-pin
+`spec_blob` and `spec_repo_commit` once it merges.
+
+**Choices.** Kotlin 2.4.10, Ktor 3.5.2 (unchanged). The module becomes Kotlin Multiplatform with `jvm()`, `iosArm64()`
+and `iosSimulatorArm64()`; the JVM artifact keeps the coordinates `com.krafton.killcam:killcam-core` through Gradle
+module metadata. Platform seams, each an `expect` in `commonMain`: file access (on `kotlinx-io` paths), inflate and
+gunzip (JVM `java.util.zip`, iOS `platform.zlib`), secure random bytes (JVM `SecureRandom`, iOS `SecRandomCopyBytes`)
+and the dashboard's assets (JVM classpath, iOS a directory the iOS agent names). Locks and shared collections use
+`kotlinx-atomicfu`; dates use `kotlinx-datetime`; the bug bundle's zip is written by a common, store-only zip writer.
+
+**Seam.** `ApiContractSuite` in `commonTest` covers every route in `docs/API.md`; `jvmTest` runs it against the JVM
+server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
+
+**Paths.** `CORE/` is `killcam-core/src/`. Every Verify runs from the repository root.
+
+### T1 — Make the module multiplatform with the JVM target only
+- **Files:** `killcam-core/build.gradle.kts`, `CORE/main/**` → `CORE/jvmMain/**`, `CORE/test/**` → `CORE/jvmTest/**`
+- **Change:** Swap the JVM plugin for the multiplatform plugin with one `jvm()` target; move the sources unchanged; keep
+  the version generator, the `demo` task and the publication.
+- **Blocked by:** root/T1
+- **Covers:** none
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam:testDebugUnitTest`
+- **Status:** todo
+- **Commit:**
+
+### T2 — Add the iOS targets and move what already compiles to common code
+- **Files:** `killcam-core/build.gradle.kts`, `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/mock/NetworkConditionsEngine.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/net/SdkCalls.kt`
+- **Change:** Add `iosArm64()` and `iosSimulatorArm64()`; move the files that need no platform type.
+- **Blocked by:** T1
+- **Covers:** none
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
+- **Status:** todo
+- **Commit:**
+
+### T3 — Replace JVM locks and concurrent collections, and move the registries
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/flags/FlagRegistry.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/endpoints/EndpointRegistry.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/mock/MockEngine.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/mock/BreakpointManager.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/platform/ActionRegistry.kt`, `killcam-core/build.gradle.kts`
+- **Change:** `synchronized`, `@Volatile`, `ConcurrentHashMap`, `CopyOnWriteArrayList` and the atomics become atomicfu
+  locks and atomics; the breakpoint wait becomes a coroutine wait; the named-group regex becomes a common regex.
+- **Blocked by:** T2
+- **Covers:** none
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
+- **Status:** todo
+- **Commit:**
+
+### T4 — Move time, formatting and the utilities to common code
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/Util.kt`, `killcam-core/build.gradle.kts`
+- **Change:** `SimpleDateFormat`, `Date`, `TimeZone` and `Locale` become `kotlinx-datetime`; `System` time becomes a
+  clock; character and stack trace helpers use the standard library.
+- **Blocked by:** T2
+- **Covers:** none
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
+- **Status:** todo
+- **Commit:**
+
+### T5 — Put file access behind a common file seam
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/platform/Platform.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/store/JsonFile.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/store/KillcamStore.kt`, `killcam-core/build.gradle.kts`
+- **Change:** `java.io.File` becomes `kotlinx-io` paths in the store and in the platform interface (files, databases,
+  state directory).
+- **Blocked by:** T3, T4
+- **Covers:** none
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
+- **Status:** todo
+- **Commit:**
+
+### T6 — Add the compression seam and a common zip writer
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/net/Bodies.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/net/Exports.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/util/StoreZipWriter.kt`,
+  `CORE/jvmMain/kotlin/com/krafton/killcam/core/util/Compression.jvm.kt`,
+  `CORE/iosMain/kotlin/com/krafton/killcam/core/util/Compression.ios.kt`,
+  `CORE/commonTest/kotlin/com/krafton/killcam/core/StoreZipWriterTest.kt`
+- **Change:** Body decoding calls `expect` inflate and gunzip; the bundle and HAR exports write a store-only zip with a
+  common CRC-32.
+- **Blocked by:** T5
+- **Covers:** none
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64` (the zip test unzips
+  the writer's output with `java.util.zip` on the JVM)
+- **Status:** todo
+- **Commit:**
+
+### T7 — Move sessions and the replay page to common code
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/session/SessionStore.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/session/ReplayPage.kt`
+- **Change:** Sessions and the shareable replay page use the file seam, the zip writer and common time.
+- **Blocked by:** T6
+- **Covers:** none
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
+- **Status:** todo
+- **Commit:**
+
+### T8 — Move the server, access control and the core object to common code
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/server/KillcamServer.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/server/AccessControl.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/KillcamCore.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/platform/DashboardAssets.kt`,
+  `CORE/jvmMain/kotlin/com/krafton/killcam/core/platform/DashboardAssets.jvm.kt`,
+  `CORE/iosMain/kotlin/com/krafton/killcam/core/platform/DashboardAssets.ios.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/util/SecureRandom.kt`,
+  `CORE/jvmMain/kotlin/com/krafton/killcam/core/util/SecureRandom.jvm.kt`,
+  `CORE/iosMain/kotlin/com/krafton/killcam/core/util/SecureRandom.ios.kt`
+- **Change:** `respondFile` and `respondOutputStream` become `respondBytes` and `respondBytesWriter`; the engine is
+  started through the common `embeddedServer(CIO, port, host)`; URLs parse with Ktor's `Url`; the PIN uses the secure
+  random seam; static files come from the assets seam.
+- **Blocked by:** T7
+- **Covers:** AC-1
+- **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosArm64 :killcam-core:compileKotlinIosSimulatorArm64 :killcam:testDebugUnitTest`
+  (zero iOS compile errors; the Android tests pass unchanged)
+- **Status:** todo
+- **Commit:**
+
+### T9 — Write the API contract suite and run it on the JVM
+- **Files:** `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ApiContractSuite.kt`,
+  `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ContractTarget.kt`,
+  `CORE/jvmTest/kotlin/com/krafton/killcam/core/contract/JvmApiContractTest.kt`
+- **Change:** One suite, given a base URL and a fake platform, checks every route in `docs/API.md` for status, headers
+  and JSON shape, plus the access rules (PIN required off loopback, non-loopback refused with sharing off).
+- **Blocked by:** T8
+- **Covers:** AC-3, AC-11
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T10 — Report the platform in the info call
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/platform/Platform.kt`,
+  `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ApiContractSuite.kt`
+- **Change:** `/api/info` and `/api/status` carry `platform` (`android` or `ios`) from the platform interface; the app
+  version and the link keys stay as they are. Lands with root/T2 and dashboard/T1 (one wire contract).
+- **Blocked by:** T9
+- **Covers:** AC-2, AC-15
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T11 — Answer a panel the platform cannot serve with a not-integrated payload
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/server/KillcamServer.kt`,
+  `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ApiContractSuite.kt`
+- **Change:** When a provider is null (prefs, databases, files, MMKV, Remote Config), its routes answer 200 with
+  `{ "status": "not_integrated", "panel", "todo" }`, never a server error. Lands with root/T2 and dashboard/T1.
+- **Blocked by:** T9
+- **Covers:** AC-6
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T12 — Persist the tester's trigger choice
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/store/KillcamStore.kt`,
+  `CORE/commonMain/kotlin/com/krafton/killcam/core/server/KillcamServer.kt`,
+  `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ApiContractSuite.kt`
+- **Change:** `GET` and `PUT /api/settings/trigger` read and store `shake` or `bubble`; the stored choice outlives a
+  restart and overrides the app's default; listeners hear a change. Lands with root/T2 and dashboard/T1.
+- **Blocked by:** T9
+- **Covers:** AC-10
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T13 — Allow framing by loopback origins only
+- **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/server/KillcamServer.kt`,
+  `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ApiContractSuite.kt`
+- **Change:** Every response carries `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:*`.
+- **Blocked by:** T9
+- **Covers:** AC-14
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T14 — Commit the rebuilt dashboard assets
+- **Files:** `CORE/commonMain/resources/killcam-web/**` (moved from `CORE/main/resources/killcam-web/`)
+- **Change:** The assets move with the module; `npm run build` in `dashboard/` writes there.
+- **Blocked by:** dashboard/T2, dashboard/T3, dashboard/T4, dashboard/T5
+- **Covers:** none
+- **Verify:** `(cd dashboard && npm run build) && git diff --exit-code -- killcam-core/src/commonMain/resources/killcam-web`
+- **Status:** todo
+- **Commit:**
+
+### T15 — Check that the branch changed nothing outside its sites
+- **Files:** none
+- **Change:** List the branch's changed files against `main`; each lies under `killcam-core/`, `killcam-ios/`,
+  `killcam/`, `dashboard/`, `plans/` or a root file this spec's root plan names.
+- **Blocked by:** T1–T14
+- **Covers:** none
+- **Verify:** `git diff --name-only origin/main...HEAD | grep -vE '^(killcam-core|killcam-ios|killcam|dashboard|plans|docs)/|^(settings.gradle.kts|gradle/libs.versions.toml|gradle.properties|README.md|AGENTS.md)$' ; test $? -eq 1`
+- **Status:** todo
+- **Commit:**

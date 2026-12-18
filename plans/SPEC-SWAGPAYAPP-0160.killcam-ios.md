@@ -1,0 +1,193 @@
+---
+spec: SPEC-SWAGPAYAPP-0160
+spec_blob: 3d468914a234b7f0eb518a32dc7328376b9ced74
+spec_repo_commit: cfdfd01f918f648533314e6138e533ed8b8b75bd
+site: {repo: killcam, path: killcam-ios/}
+branch: spec/SPEC-SWAGPAYAPP-0160
+status: draft
+approved_by:
+pipeline_version: core@cfdfd01+sp@unavailable+pt@unavailable
+---
+
+Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/blob/cfdfd01f918f648533314e6138e533ed8b8b75bd/swagpayapp/specs/SPEC-SWAGPAYAPP-0160.md) · Intent: [INT-SWAGPAYAPP-0154](https://github.com/swag-app-krafton/kinvrs-canon/blob/cfdfd01f918f648533314e6138e533ed8b8b75bd/swagpayapp/intents/INT-SWAGPAYAPP-0154.md)
+
+**Pinned to the spec's pull request branch**; re-pin once it merges.
+
+**Choices.** A new Kotlin Multiplatform module, iOS targets only (`iosArm64`, `iosSimulatorArm64`), built as the
+XCFramework `KillcamKit`; it depends on `killcam-core` and on nothing of the app. Its Swift-facing object, `KillcamIos`,
+mirrors the platform-neutral part of Android's `Killcam` (install, log, event, recordException, screen, mark, setInfo,
+flags, registerAction, registerEndpoint, recordCall) and adds the network inspector bridge. The in-app window is a
+`WKWebView` on the loopback dashboard; shake uses CoreMotion; the bubble is an overlay window. The dashboard's assets are
+copied into each framework slice as `killcam-web/`. Simulator tests run on the shared machine's iPhone 17e,
+UDID `088B1AC6-1227-4408-8E18-664FB196135C`, set as the test run's device.
+
+**Seam.** `iosSimulatorArm64Test` starts the iOS agent in the simulator and runs killcam-core's `ApiContractSuite`
+against it over HTTP; the agent's own tests use the same base URL.
+
+**Paths.** `IOS/` is `killcam-ios/src/iosMain/kotlin/com/krafton/killcam/ios/`; `IOST/` is
+`killcam-ios/src/iosTest/kotlin/com/krafton/killcam/ios/`. Every Verify runs from the repository root;
+`TEST` is `./gradlew -q :killcam-ios:iosSimulatorArm64Test`.
+
+### T1 — Start the agent on the simulator and answer status and info as iOS
+- **Files:** `killcam-ios/build.gradle.kts`, `IOS/KillcamIos.kt`, `IOS/IosPlatform.kt`, `IOST/AgentStartTest.kt`
+- **Change:** `KillcamIos.install()` builds the core with an iOS platform (name, bundle id, version and build from the
+  main bundle, device name, `platform = ios`) and starts the server on 127.0.0.1:8090; the module builds `KillcamKit`.
+- **Blocked by:** root/T1, killcam-core/T8, killcam-core/T10
+- **Covers:** AC-2
+- **Verify:** `TEST --tests '*AgentStartTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T2 — Serve the dashboard from the framework
+- **Files:** `killcam-ios/build.gradle.kts`, `IOS/IosDashboardAssets.kt`, `IOST/AgentStartTest.kt`
+- **Change:** A Gradle task copies `killcam-web/` into each framework slice and the test bundle; the iOS assets seam
+  reads it from the framework's bundle; `GET /` answers the index page.
+- **Blocked by:** T1
+- **Covers:** AC-2
+- **Verify:** `TEST --tests '*AgentStartTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T3 — Run the API contract suite against the iOS agent
+- **Files:** `IOST/IosApiContractTest.kt`
+- **Change:** The shared suite runs against the agent on the simulator, with sharing on and off.
+- **Blocked by:** T2, killcam-core/T9
+- **Covers:** AC-3, AC-11
+- **Verify:** `TEST --tests '*IosApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T4 — Bridge the app's network inspector to the mock engine and the network log
+- **Files:** `IOS/KillcamInspector.kt`, `IOST/InspectorTest.kt`
+- **Change:** `KillcamIos.inspector` answers, with plain values, what to do before a call (proceed, respond, fail with a
+  fault kind, delay, or wait at a breakpoint) from the mock rules, network conditions and breakpoints, and records the
+  finished exchange with timing, redacting the headers Android's interceptor redacts.
+- **Blocked by:** T1
+- **Covers:** AC-4, AC-7
+- **Verify:** `TEST --tests '*InspectorTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T5 — List calls made outside the network client
+- **Files:** `IOS/KillcamIos.kt`, `IOST/InspectorTest.kt`
+- **Change:** `recordCall` lists a call as method `SDK`, URL `sdk://<source>/<method>`, as Android does.
+- **Blocked by:** T4
+- **Covers:** AC-5
+- **Verify:** `TEST --tests '*InspectorTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T6 — Give the storage and device panels their iOS sources
+- **Files:** `IOS/IosPlatform.kt`, `IOS/IosStorage.kt`, `IOST/PanelsTest.kt`
+- **Change:** Device info from the device and process; files from the app's sandbox; databases from SQLite files the
+  app registers; `UserDefaults` as the prefs panel; MMKV and Remote Config are null, so they answer not integrated.
+- **Blocked by:** T1, killcam-core/T11
+- **Covers:** AC-6
+- **Verify:** `TEST --tests '*PanelsTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T7 — Record crashes with a link into the replay
+- **Files:** `IOS/IosCrashHandler.kt`, `IOST/CrashTest.kt`
+- **Change:** Uncaught Objective-C and Kotlin exceptions are written as a crash session before the process ends and are
+  listed after the next start, each linked to its session's replay; signal crashes are a recorded gap.
+- **Blocked by:** T1
+- **Covers:** AC-8
+- **Verify:** `TEST --tests '*CrashTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T8 — Capture screenshots and taps for the replay
+- **Files:** `IOS/IosScreenCapture.kt`, `IOS/IosTouchTracker.kt`, `IOST/ReplayTest.kt`
+- **Change:** Frames from the key window; taps from a window gesture recogniser that never cancels touches; both on the
+  session timeline.
+- **Blocked by:** T1
+- **Covers:** AC-9
+- **Verify:** `TEST --tests '*ReplayTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T9 — Mark the moment and share the bug bundle
+- **Files:** `IOS/KillcamIos.kt`, `IOS/IosShare.kt`, `IOST/ReplayTest.kt`
+- **Change:** `mark` bookmarks with a frame; the bundle (session JSON, network export, screenshots) is zipped and handed
+  to the iOS share sheet.
+- **Blocked by:** T8, killcam-core/T7
+- **Covers:** AC-9
+- **Verify:** `TEST --tests '*ReplayTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T10 — Open the in-app window with the native bridge
+- **Files:** `IOS/IosInspectorWindow.kt`, `IOS/IosNativeBridge.kt`, `IOST/WindowTest.kt`
+- **Change:** A full-screen web view on `http://127.0.0.1:8090/?embed=1` with `window.KillcamNative` (close,
+  shareBundle, shareSession, getConnection, setWifiSharing, setChrome); it loads only the loopback dashboard.
+- **Blocked by:** T2, T9
+- **Covers:** AC-10, AC-11
+- **Verify:** `TEST --tests '*WindowTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T11 — Open it by shake by default, or by the bubble when chosen
+- **Files:** `IOS/IosShakeDetector.kt`, `IOS/IosBubble.kt`, `IOS/KillcamIos.kt`, `IOST/TriggerTest.kt`
+- **Change:** Shake opens the window; no bubble by default; the stored trigger choice is read at start and applied live
+  on change; the bubble's long press marks the moment.
+- **Blocked by:** T10, killcam-core/T12
+- **Covers:** AC-10
+- **Verify:** `TEST --tests '*TriggerTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T12 — Share over Wi-Fi with the PIN
+- **Files:** `IOS/IosNetworkAddress.kt`, `IOS/KillcamIos.kt`, `IOST/IosApiContractTest.kt`
+- **Change:** Turning sharing on rebinds to all interfaces and reports the Wi-Fi address and PIN; off, loopback only.
+- **Blocked by:** T3
+- **Covers:** AC-11
+- **Verify:** `TEST --tests '*IosApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T13 — Fill the logs panel
+- **Files:** `IOS/IosLogReader.kt`, `IOST/PanelsTest.kt`
+- **Change:** `log` and `event` entries, and the app's own unified-log lines read from the current process's log store.
+- **Blocked by:** T1
+- **Covers:** none
+- **Verify:** `TEST --tests '*PanelsTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T14 — Mark traces with Android's marker
+- **Files:** `IOS/KillcamIos.kt`, `IOST/AgentStartTest.kt`
+- **Change:** At install, a signpost named `meta:killcam`, the constant Android uses.
+- **Blocked by:** T1
+- **Covers:** AC-16
+- **Verify:** `TEST --tests '*AgentStartTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T15 — Carry the link keys
+- **Files:** `IOS/KillcamIos.kt`, `IOST/IosApiContractTest.kt`
+- **Change:** Sessions list the screens `screen` named; crashes carry the error identity; info carries the app version.
+- **Blocked by:** T3, T7
+- **Covers:** AC-15
+- **Verify:** `TEST --tests '*IosApiContractTest*'`
+- **Status:** todo
+- **Commit:**
+
+### T16 — Package the framework for the app
+- **Files:** `killcam-ios/build.gradle.kts`, `killcam-ios/scripts/package-xcframework.sh`
+- **Change:** One command builds the release `KillcamKit.xcframework`, zips it as `KillcamKit-<version>.xcframework.zip`
+  and prints its SHA-256, for a release asset the app pins.
+- **Blocked by:** T2
+- **Covers:** none
+- **Verify:** `killcam-ios/scripts/package-xcframework.sh && test -f killcam-ios/build/dist/KillcamKit-0.2.0.xcframework.zip`
+- **Status:** todo
+- **Commit:**
+
+### T17 — Check that the branch changed nothing outside its sites
+- **Files:** none
+- **Change:** As killcam-core/T15.
+- **Blocked by:** T1–T16
+- **Covers:** none
+- **Verify:** the same command as killcam-core/T15
+- **Status:** todo
+- **Commit:**
