@@ -104,5 +104,6 @@ internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.M
         }
     }
 
-    override fun lanAddress(): String? = null
+    /** The phone's Wi-Fi IPv4 address (`en0`, else another `en*`), or null off Wi-Fi: what a laptop on the same network opens. */
+    override fun lanAddress(): String? = IosNetworkAddress.wifiIpv4()
 }

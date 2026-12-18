@@ -170,8 +170,8 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T3
 - **Covers:** AC-11
 - **Verify:** `TEST --tests '*IosApiContractTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** in-progress (the Wi-Fi address, `en0` else another `en*`, is in; the PIN and bind-all rules are the core's and pass its contract suite; proving them from a second device waits for the device check)
+- **Commit:** see git log
 
 ### T13 — Fill the logs panel
 - **Files:** `IOS/IosLogReader.kt`, `IOST/PanelsTest.kt`
@@ -188,8 +188,8 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T1
 - **Covers:** AC-16
 - **Verify:** `TEST --tests '*AgentStartTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** not applicable (AC-16 binds only an iOS agent that marks a trace; this one marks none, as signposts cannot be emitted from Kotlin/Native, so the gap is recorded in docs/FEATURES.md)
+- **Commit:** 
 
 ### T15 — Carry the link keys
 - **Files:** `IOS/KillcamIos.kt`, `IOST/IosApiContractTest.kt`
