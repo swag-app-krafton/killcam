@@ -17,7 +17,12 @@ import kotlin.native.terminateWithUnhandledException
  * overflow) leave no chance to write and are not recorded.
  */
 internal object IosCrashHandler {
+    private var installed = false
+
+    /** Once per process: a second install would make the handler its own predecessor and call itself. */
     fun install() {
+        if (installed) return
+        installed = true
         val previous = NSGetUncaughtExceptionHandler()
         NSSetUncaughtExceptionHandler(
             staticCFunction { exception: NSException? ->
@@ -39,5 +44,5 @@ internal object IosCrashHandler {
         }
     }
 
-    var previousObjc: kotlinx.cinterop.CPointer<kotlinx.cinterop.CFunction<(NSException?) -> Unit>>? = null
+    internal var previousObjc: kotlinx.cinterop.CPointer<kotlinx.cinterop.CFunction<(NSException?) -> Unit>>? = null
 }

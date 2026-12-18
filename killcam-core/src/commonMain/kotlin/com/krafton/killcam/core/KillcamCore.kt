@@ -180,7 +180,7 @@ public class KillcamCore(
                         KeyValue("Version", KILLCAM_VERSION),
                         KeyValue("Session", sessionId),
                         KeyValue("Port", port.toString()),
-                        KeyValue("USB access", "adb forward tcp:$port tcp:$port"),
+                        KeyValue("USB access", if (platform.platform == "ios") "iproxy $port $port" else "adb forward tcp:$port tcp:$port"),
                         KeyValue("Wi-Fi sharing", if (access.wifiEnabled) "on" else "off"),
                         KeyValue("Capture", if (store.paused) "paused" else "recording"),
                     ),

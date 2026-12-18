@@ -57,6 +57,9 @@ internal class NativeCalls(
     }
 }
 
-/** Only the loopback dashboard may load in the window; anything else is refused. */
-internal fun isDashboardUrl(scheme: String?, host: String?): Boolean =
-    scheme == "about" || ((scheme == "http") && (host == "127.0.0.1" || host == "localhost"))
+/**
+ * Only Killcam's own dashboard may load in the window: loopback on the agent's port. Another loopback service, such as
+ * a Metro server, never gets `window.KillcamNative`.
+ */
+internal fun isDashboardUrl(scheme: String?, host: String?, port: Int?, agentPort: Int): Boolean =
+    scheme == "about" || (scheme == "http" && (host == "127.0.0.1" || host == "localhost") && port == agentPort)

@@ -49,11 +49,14 @@ class NativeBridgeTest {
     @Test
     fun onlyTheLoopbackDashboardLoads() {
         // SPEC-SWAGPAYAPP-0160/AC-11: the window never leaves the device's own server.
-        assertTrue(isDashboardUrl("http", "127.0.0.1"))
-        assertTrue(isDashboardUrl("about", null))
-        assertFalse(isDashboardUrl("https", "127.0.0.1"))
-        assertFalse(isDashboardUrl("http", "example.com"))
-        assertFalse(isDashboardUrl("http", "192.168.1.5"))
-        assertFalse(isDashboardUrl(null, null))
+        assertTrue(isDashboardUrl("http", "127.0.0.1", 8090, 8090))
+        assertTrue(isDashboardUrl("about", null, null, 8090))
+        assertFalse(isDashboardUrl("https", "127.0.0.1", 8090, 8090))
+        assertFalse(isDashboardUrl("http", "example.com", 8090, 8090))
+        // Another loopback service, such as Metro, is not the dashboard.
+        assertFalse(isDashboardUrl("http", "127.0.0.1", 8081, 8090))
+        assertFalse(isDashboardUrl("http", "127.0.0.1", null, 8090))
+        assertFalse(isDashboardUrl("http", "192.168.1.5", 8090, 8090))
+        assertFalse(isDashboardUrl(null, null, null, 8090))
     }
 }

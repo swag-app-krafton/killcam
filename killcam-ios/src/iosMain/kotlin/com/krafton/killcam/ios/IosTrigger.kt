@@ -27,10 +27,14 @@ internal class IosTrigger(private val core: KillcamCore, private val mark: () ->
         // choice is applied on the next main-queue turn (app already active) or when the app becomes active.
         dispatch_async(dispatch_get_main_queue()) { if (UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive) apply() }
         core.trigger.onChange { dispatch_async(dispatch_get_main_queue()) { apply() } }
-        NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) { apply() }
+        observer = NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) { apply() }
     }
 
+    private var observer: platform.darwin.NSObjectProtocol? = null
+
     fun stop() {
+        observer?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        observer = null
         shake.stop()
         bubble.hide()
         window.close()

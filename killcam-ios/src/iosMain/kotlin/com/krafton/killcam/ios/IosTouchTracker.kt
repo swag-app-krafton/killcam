@@ -73,11 +73,15 @@ internal class IosTouchTracker(private val core: KillcamCore, private val captur
 
     fun start() {
         // Not attached here: `start()` runs in the app's `init`, before UIKit has an application or a scene.
-        NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) { attach() }
+        observer = NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) { attach() }
         dispatch_async(dispatch_get_main_queue()) { if (UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive) attach() }
     }
 
+    private var observer: platform.darwin.NSObjectProtocol? = null
+
     fun stop() {
+        observer?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+        observer = null
         detach()
     }
 

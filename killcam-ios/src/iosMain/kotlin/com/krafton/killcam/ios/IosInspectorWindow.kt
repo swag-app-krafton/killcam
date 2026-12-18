@@ -15,9 +15,14 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import platform.CoreGraphics.CGRectMake
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIAlertAction
+import platform.UIKit.UIAlertActionStyleDefault
+import platform.UIKit.UIAlertController
+import platform.UIKit.UIAlertControllerStyleAlert
 import platform.UIKit.UIApplication
 import platform.UIKit.UIColor
 import platform.UIKit.UIPasteboard
@@ -66,7 +71,7 @@ internal class IosInspectorWindow(private val core: KillcamCore, private val con
     private val navigation = object : NSObject(), WKNavigationDelegateProtocol {
         override fun webView(webView: WKWebView, decidePolicyForNavigationAction: WKNavigationAction, decisionHandler: (WKNavigationActionPolicy) -> Unit) {
             val url = decidePolicyForNavigationAction.request.URL
-            val allowed = isDashboardUrl(url?.scheme, url?.host)
+            val allowed = isDashboardUrl(url?.scheme, url?.host, url?.port?.intValue, core.port)
             decisionHandler(if (allowed) WKNavigationActionPolicy.WKNavigationActionPolicyAllow else WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
         }
     }
@@ -124,9 +129,16 @@ internal class IosInspectorWindow(private val core: KillcamCore, private val con
                 path.toString()
             }
             withContext(Dispatchers.Main) {
+                val host = window?.rootViewController
                 file.onSuccess { path ->
                     val sheet = UIActivityViewController(activityItems = listOf(NSURL.fileURLWithPath(path)), applicationActivities = null)
-                    window?.rootViewController?.presentViewController(sheet, animated = true, completion = null)
+                    // The zip holds the session as captured, so it is deleted as soon as the sheet is done with it.
+                    sheet.completionWithItemsHandler = { _, _, _, _ -> NSFileManager.defaultManager.removeItemAtPath(path, null) }
+                    host?.presentViewController(sheet, animated = true, completion = null)
+                }.onFailure { error ->
+                    val alert = UIAlertController.alertControllerWithTitle("Could not share", error.message ?: "Unknown error", UIAlertControllerStyleAlert)
+                    alert.addAction(UIAlertAction.actionWithTitle("OK", UIAlertActionStyleDefault, null))
+                    host?.presentViewController(alert, animated = true, completion = null)
                 }
             }
         }
