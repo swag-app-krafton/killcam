@@ -17,7 +17,7 @@ function fakeNativeInDev(): Plugin {
 
 /** Where the Kotlin server picks the dashboard up from (served at `/`). */
 const outDir = fileURLToPath(
-  new URL('../killcam-core/src/main/resources/killcam-web', import.meta.url),
+  new URL('../killcam-core/src/jvmMain/resources/killcam-web', import.meta.url),
 );
 
 /** The device (via `adb forward tcp:8090 tcp:8090`) or `npm run mock`. */

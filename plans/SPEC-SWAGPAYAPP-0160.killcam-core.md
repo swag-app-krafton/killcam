@@ -27,14 +27,15 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 **Paths.** `CORE/` is `killcam-core/src/`. Every Verify runs from the repository root.
 
 ### T1 — Make the module multiplatform with the JVM target only
-- **Files:** `killcam-core/build.gradle.kts`, `CORE/main/**` → `CORE/jvmMain/**`, `CORE/test/**` → `CORE/jvmTest/**`
+- **Files:** `killcam-core/build.gradle.kts`, `CORE/main/**` → `CORE/jvmMain/**`, `CORE/test/**` → `CORE/jvmTest/**`,
+  `dashboard/vite.config.ts` (the build's output folder follows the move; T14 moves the assets on to `commonMain`)
 - **Change:** Swap the JVM plugin for the multiplatform plugin with one `jvm()` target; move the sources unchanged; keep
   the version generator, the `demo` task and the publication.
 - **Blocked by:** root/T1
 - **Covers:** none
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam:testDebugUnitTest`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log (T1)
 
 ### T2 — Add the iOS targets and move what already compiles to common code
 - **Files:** `killcam-core/build.gradle.kts`, `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,

@@ -17,13 +17,15 @@ Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/bl
 settings and documents; code lives in the module sites.
 
 ### T1 — Add the multiplatform plugin, the new libraries and the iOS module to the build
-- **Files:** `settings.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`
-- **Change:** Include `:killcam-ios`; add the Kotlin multiplatform plugin alias, `kotlinx-atomicfu`,
+- **Files:** `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`
+- **Change:** Declare the Kotlin multiplatform plugin at the root (`apply false`, as the other plugins; a plugin already
+  on the classpath refuses a second version). Departure: `settings.gradle.kts` includes `:killcam-ios` in
+  killcam-ios/T1, when the module exists. Add the plugin alias, `kotlinx-atomicfu`,
   `kotlinx-datetime` and `kotlinx-io-core` at versions built for Kotlin 2.4.10; set the version to `0.2.0`.
 - **Blocked by:** none
 - **Covers:** none
 - **Verify:** `./gradlew -q help`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T2 — Document the API's additions

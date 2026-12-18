@@ -1,27 +1,18 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
-    `java-library`
     `maven-publish`
 }
 
 // Pure JVM on purpose: the store, mock engine and server run unchanged in unit
 // tests and in the desktop demo server, so the dashboard can be exercised
 // without a phone. Everything Android-specific lives in :killcam.
-java {
-    toolchain { languageVersion.set(JavaLanguageVersion.of(17)) }
-    withSourcesJar()
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("maven") { from(components["java"]) }
-    }
-}
-
 kotlin {
     jvmToolchain(17)
     explicitApi()
+    jvm {
+        withSourcesJar()
+    }
 }
 
 // KILLCAM_VERSION is generated from this build's version (gradle.properties' KILLCAM_VERSION, or the tag on JitPack),
@@ -46,18 +37,27 @@ val generateKillcamVersion by tasks.registering {
         )
     }
 }
-kotlin.sourceSets.named("main") { kotlin.srcDir(generateKillcamVersion) }
+kotlin.sourceSets.named("jvmMain") { kotlin.srcDir(generateKillcamVersion) }
 
-dependencies {
-    api(libs.kotlinx.coroutines.core)
-    api(libs.kotlinx.serialization.json)
-    implementation(libs.ktor.server.cio)
-
-    testImplementation(kotlin("test"))
-    testImplementation(libs.junit)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.serialization.json)
+        }
+        jvmMain.dependencies {
+            implementation(libs.ktor.server.cio)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+        jvmTest.dependencies {
+            implementation(libs.junit)
+        }
+    }
 }
 
-tasks.test {
+tasks.named<Test>("jvmTest") {
     useJUnit()
     systemProperty("killcam.buildVersion", project.version.toString()) // KillcamVersionTest compares the constant with it
 }
@@ -66,7 +66,7 @@ tasks.test {
 tasks.register<JavaExec>("demo") {
     group = "killcam"
     description = "Runs the Killcam server on the desktop with synthetic Swag Pay data."
-    classpath = sourceSets["test"].runtimeClasspath
+    classpath = files(kotlin.jvm().compilations["test"].runtimeDependencyFiles, kotlin.jvm().compilations["test"].output.allOutputs)
     mainClass.set("com.krafton.killcam.core.demo.DemoServerKt")
     standardInput = System.`in`
 }
