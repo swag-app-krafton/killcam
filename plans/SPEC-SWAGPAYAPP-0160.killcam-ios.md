@@ -192,12 +192,12 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Commit:** 
 
 ### T15 — Carry the link keys
-- **Files:** `IOS/KillcamIos.kt`, `IOST/IosApiContractTest.kt`
-- **Change:** Sessions list the screens `screen` named; crashes carry the error identity; info carries the app version.
+- **Files:** `IOST/CrashTest.kt`
+- **Change:** The shared core already carries the keys (crash screen and exception, session and info app version); a test proves them on the iOS agent.
 - **Blocked by:** T3, T7
 - **Covers:** AC-15
-- **Verify:** `TEST --tests '*IosApiContractTest*'`
-- **Status:** todo
+- **Verify:** `TEST --tests '*CrashTest*'`
+- **Status:** done
 - **Commit:**
 
 ### T16 — Package the framework for the app
