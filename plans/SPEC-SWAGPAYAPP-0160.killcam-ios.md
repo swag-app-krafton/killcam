@@ -21,6 +21,14 @@ flags, registerAction, registerEndpoint, recordCall) and adds the network inspec
 copied into each framework slice as `killcam-web/`. Simulator tests run on the shared machine's iPhone 17e,
 UDID `088B1AC6-1227-4408-8E18-664FB196135C`, set as the test run's device.
 
+**Plug and play.** The host app writes one line, `Killcam.start()`, under its Killcam switch. Everything else ships with
+Killcam: `Killcam.swift` is distributed beside the framework and compiled into the app only in the Killcam builds, and it
+carries the window-scene lookup and the adapter for the app's neutral network inspector hook. `start()` registers
+defaults from the platform itself (bundle and device info, `UserDefaults`, the sandbox's SQLite files and folders, the
+system log, the crash handler, screenshots, deep links, the signpost marker, shake) and leaves a panel with no source as
+not integrated. A host that wants more adds one `Killcam.register…` call per extra, and Android keeps its single
+`Killcam.install(app)`; neither platform gains a required call.
+
 **Seam.** `iosSimulatorArm64Test` starts the iOS agent in the simulator and runs killcam-core's `ApiContractSuite`
 against it over HTTP; the agent's own tests use the same base URL.
 
@@ -174,8 +182,8 @@ against it over HTTP; the agent's own tests use the same base URL.
 - **Commit:**
 
 ### T16 — Package the framework for the app
-- **Files:** `killcam-ios/build.gradle.kts`, `killcam-ios/scripts/package-xcframework.sh`
-- **Change:** One command builds the release `KillcamKit.xcframework`, zips it as `KillcamKit-<version>.xcframework.zip`
+- **Files:** `killcam-ios/build.gradle.kts`, `killcam-ios/scripts/package-xcframework.sh`, `killcam-ios/swift/Killcam.swift`
+- **Change:** One command builds the release `KillcamKit.xcframework`, zips it with `killcam-ios/swift/Killcam.swift` as `KillcamKit-<version>.xcframework.zip`
   and prints its SHA-256, for a release asset the app pins.
 - **Blocked by:** T2
 - **Covers:** none
@@ -183,10 +191,24 @@ against it over HTTP; the agent's own tests use the same base URL.
 - **Status:** todo
 - **Commit:**
 
-### T17 — Check that the branch changed nothing outside its sites
+### T17 — Start everything with one call, and ship the Swift bridge
+- **Files:** `IOS/KillcamIos.kt`, `IOS/Defaults.kt`, `killcam-ios/swift/Killcam.swift`, `IOST/StartTest.kt`
+- **Change:** `KillcamIos.start()` takes no arguments: it reads the app's name, version and build from the bundle,
+  registers the platform defaults listed in Choices, applies the stored trigger (shake unless the tester chose the
+  bubble), and attaches to the app's network inspector hook when one is present. `Killcam.swift` is the Swift face of it:
+  `Killcam.start()`, the key window scene, and the inspector adapter, written so it compiles only where `SwagCore` is
+  importable. A second `start()` does nothing.
+- **Blocked by:** T1, T4, T11
+- **Covers:** none
+- **Verify:** `TEST --tests '*StartTest*'` and `swiftc -typecheck killcam-ios/swift/Killcam.swift` (with the module map of
+  the built framework)
+- **Status:** todo
+- **Commit:**
+
+### T18 — Check that the branch changed nothing outside its sites
 - **Files:** none
 - **Change:** As killcam-core/T15.
-- **Blocked by:** T1–T16
+- **Blocked by:** T1–T17
 - **Covers:** none
 - **Verify:** the same command as killcam-core/T15
 - **Status:** todo

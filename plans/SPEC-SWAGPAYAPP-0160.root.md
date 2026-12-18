@@ -14,7 +14,9 @@ Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/bl
 **Pinned to the spec's pull request branch**; re-pin once it merges.
 
 **Choices.** Killcam's version goes to `0.2.0` (a new iOS artifact and a changed default). The root holds only build
-settings and documents; code lives in the module sites.
+settings and documents; code lives in the module sites. Killcam stays plug and play: a host app needs its dependency and
+one start call (`Killcam.install(app)` on Android, `Killcam.start()` on iOS), and this spec adds no required call to
+either.
 
 ### T1 — Add the multiplatform plugin, the new libraries and the iOS module to the build
 - **Files:** `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`
