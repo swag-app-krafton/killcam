@@ -38,7 +38,7 @@ either.
 - **Blocked by:** killcam-core/T10, killcam-core/T11, killcam-core/T12
 - **Covers:** none
 - **Verify:** `grep -q '/api/settings/trigger' docs/API.md && grep -q 'not_integrated' docs/API.md && grep -q 'frame-ancestors' docs/API.md`
-- **Status:** done
+- **Status:** in-progress (all but the iOS `window.KillcamNative` section, which waits for killcam-ios/T10)
 - **Commit:** see git log
 
 ### T3 — Describe adding Killcam to an iOS app
