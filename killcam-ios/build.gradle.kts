@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
@@ -7,11 +9,13 @@ plugins {
 // Killcam configurations; nothing in it names the app.
 kotlin {
     explicitApi()
+    val xcframework = XCFramework("KillcamKit")
     val frameworks = listOf(iosArm64(), iosSimulatorArm64())
     frameworks.forEach { target ->
         target.binaries.framework {
             baseName = "KillcamKit"
             binaryOption("bundleId", "com.krafton.killcam.KillcamKit")
+            xcframework.add(this)
         }
     }
     sourceSets {

@@ -207,8 +207,8 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T2
 - **Covers:** none
 - **Verify:** `killcam-ios/scripts/package-xcframework.sh && test -f killcam-ios/build/dist/KillcamKit-0.2.0.xcframework.zip`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T17 — Start everything with one call, and ship the Swift bridge
 - **Files:** `IOS/KillcamIos.kt`, `IOS/Defaults.kt`, `killcam-ios/swift/Killcam.swift`, `IOST/StartTest.kt`
@@ -221,8 +221,8 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Covers:** none
 - **Verify:** `TEST --tests '*StartTest*'` and `swiftc -typecheck killcam-ios/swift/Killcam.swift` (with the module map of
   the built framework)
-- **Status:** todo
-- **Commit:**
+- **Status:** in-progress (`Killcam.start()` and the packaged Swift file exist; the inspector adapter waits for app usecases/T2, the window scene for T10/T11)
+- **Commit:** see git log
 
 ### T18 — Check that the branch changed nothing outside its sites
 - **Files:** none
