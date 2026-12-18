@@ -1,5 +1,6 @@
 package com.krafton.killcam.core.demo
 
+import com.krafton.killcam.core.util.asKillcamPath
 import com.krafton.killcam.core.KillcamCore
 import com.krafton.killcam.core.model.ActionResult
 import com.krafton.killcam.core.model.DbInfo
@@ -73,7 +74,7 @@ class FakePlatform(private val filesRoot: File) : KillcamPlatform {
     override val prefs: PrefsProvider = InMemoryPrefs()
     override val databases: DatabaseProvider = CannedDatabase()
     override val files: FilesProvider = DirectoryFilesProvider(
-        listOf(FileRoot("files", "Files", filesRoot.absolutePath) to filesRoot),
+        listOf(FileRoot("files", "Files", filesRoot.absolutePath) to filesRoot.asKillcamPath()),
     )
 
     override val mmkv: MmkvProvider = FakeMmkv()

@@ -1,5 +1,6 @@
 package com.krafton.killcam.core
 
+import com.krafton.killcam.core.util.asKillcamPath
 import com.krafton.killcam.core.mock.MockEngine
 import com.krafton.killcam.core.model.Header
 import com.krafton.killcam.core.net.Bodies
@@ -93,7 +94,7 @@ class CoreUnitTest {
     @Test
     fun recordsNonJvmErrorsAsNonFatalCrashes() {
         val dir = java.nio.file.Files.createTempDirectory("killcam-err").toFile()
-        val core = KillcamCore(com.krafton.killcam.core.demo.FakePlatform(dir), CoreConfig(dataDir = dir))
+        val core = KillcamCore(com.krafton.killcam.core.demo.FakePlatform(dir), CoreConfig(dataDir = dir.asKillcamPath()))
         val crash = core.recordError("JS TypeError", "undefined is not a function", "at App (index.bundle:12:3)")
         assertEquals("JS TypeError", crash.exception)
         assertFalse(crash.fatal)

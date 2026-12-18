@@ -13,6 +13,8 @@ kotlin {
     jvm {
         withSourcesJar()
     }
+    iosArm64()
+    iosSimulatorArm64()
 }
 
 // KILLCAM_VERSION is generated from this build's version (gradle.properties' KILLCAM_VERSION, or the tag on JitPack),
@@ -37,7 +39,7 @@ val generateKillcamVersion by tasks.registering {
         )
     }
 }
-kotlin.sourceSets.named("jvmMain") { kotlin.srcDir(generateKillcamVersion) }
+kotlin.sourceSets.named("commonMain") { kotlin.srcDir(generateKillcamVersion) }
 
 kotlin {
     sourceSets {
@@ -45,8 +47,11 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
             api(libs.kotlinx.serialization.json)
         }
-        jvmMain.dependencies {
+        commonMain.dependencies {
             implementation(libs.ktor.server.cio)
+            implementation(libs.kotlinx.atomicfu)
+            implementation(libs.kotlinx.datetime)
+            api(libs.kotlinx.io.core) // Path is part of the public API
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -69,4 +74,9 @@ tasks.register<JavaExec>("demo") {
     classpath = files(kotlin.jvm().compilations["test"].runtimeDependencyFiles, kotlin.jvm().compilations["test"].output.allOutputs)
     mainClass.set("com.krafton.killcam.core.demo.DemoServerKt")
     standardInput = System.`in`
+}
+
+// The simulator the iOS tests run on is the machine's choice: ./gradlew -Pkillcam.iosSimulatorDevice=<UDID> :killcam-core:iosSimulatorArm64Test
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    providers.gradleProperty("killcam.iosSimulatorDevice").orNull?.let { device.set(it) }
 }

@@ -21,6 +21,26 @@ gunzip (JVM `java.util.zip`, iOS `platform.zlib`), secure random bytes (JVM `Sec
 and the dashboard's assets (JVM classpath, iOS a directory the iOS agent names). Locks and shared collections use
 `kotlinx-atomicfu`; dates use `kotlinx-datetime`; the bug bundle's zip is written by a common, store-only zip writer.
 
+
+**Departure (recorded when T2–T8 landed).** `commonMain` cannot see `jvmMain`, so the layers could not move one at a
+time: the files depend on each other (the store on `JsonFile`, the server on the store). T2–T8 landed as one commit
+with every test green. What differs from the task text:
+- File access is `kotlinx-io` `Path` and `SystemFileSystem` (`util/Files.kt`), with one `expect` for the modified time
+  (`lastModifiedMs`); `CoreConfig.dataDir`, `SessionStore`, `JsonFile` and `FilesProvider.resolve` take `Path`. The JVM
+  module offers `File.asKillcamPath()`.
+- `BreakpointManager.awaitResume` is a suspend function in common code; the blocking `pause` the OkHttp interceptor
+  calls is a JVM extension (`BreakpointManagerBlocking.kt`).
+- `KillcamCore.onFatalCrash` and `KillcamStore.crash` take a thread name, not a `Thread`.
+- The dashboard's assets come through `DashboardAssets` (an `AssetSource`: classpath on the JVM, a directory the iOS
+  agent names); the web assets stay in `jvmMain/resources` until T14 moves them.
+- The bug bundle's zip is `StoreZipWriter` (stored entries, common CRC-32), written to a `kotlinx-io` `Sink`; the
+  server builds it in memory and answers with the bytes. Inflate and charset decoding are `expect`/`actual`
+  (`java.util.zip` on the JVM, `platform.zlib` on iOS); iOS decodes UTF-8 and Latin-1 and treats other charsets as UTF-8.
+- The one place the module's tests changed: type adaptations only (`File` to `Path`, `Thread` to its name, the blocking
+  `pause` import, a `Sink` for the replay page), no assertion touched. New: `StoreZipWriterTest` and
+  `BodiesInflateTest` (common, so they also run on the simulator) and `StoreZipWriterJvmTest`.
+- iOS tests run with `-Pkillcam.iosSimulatorDevice=<UDID>` (the machine's choice, not committed).
+
 **Seam.** `ApiContractSuite` in `commonTest` covers every route in `docs/API.md`; `jvmTest` runs it against the JVM
 server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 
@@ -45,7 +65,7 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Blocked by:** T1
 - **Covers:** none
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T3 — Replace JVM locks and concurrent collections, and move the registries
@@ -59,7 +79,7 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Blocked by:** T2
 - **Covers:** none
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T4 — Move time, formatting and the utilities to common code
@@ -69,7 +89,7 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Blocked by:** T2
 - **Covers:** none
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T5 — Put file access behind a common file seam
@@ -81,7 +101,7 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Blocked by:** T3, T4
 - **Covers:** none
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T6 — Add the compression seam and a common zip writer
@@ -97,7 +117,7 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Covers:** none
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64` (the zip test unzips
   the writer's output with `java.util.zip` on the JVM)
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T7 — Move sessions and the replay page to common code
@@ -107,7 +127,7 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Blocked by:** T6
 - **Covers:** none
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosSimulatorArm64`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T8 — Move the server, access control and the core object to common code
@@ -127,7 +147,7 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Covers:** AC-1
 - **Verify:** `./gradlew -q :killcam-core:jvmTest :killcam-core:compileKotlinIosArm64 :killcam-core:compileKotlinIosSimulatorArm64 :killcam:testDebugUnitTest`
   (zero iOS compile errors; the Android tests pass unchanged)
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T9 — Write the API contract suite and run it on the JVM

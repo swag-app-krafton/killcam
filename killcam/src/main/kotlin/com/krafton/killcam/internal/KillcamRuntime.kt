@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.krafton.killcam.KillcamConfig
+import com.krafton.killcam.core.util.asKillcamPath
 import com.krafton.killcam.core.CoreConfig
 import com.krafton.killcam.core.KillcamCore
 import com.krafton.killcam.core.endpoints.EndpointRegistry
@@ -32,7 +33,7 @@ internal class KillcamRuntime(
     val core = KillcamCore(
         platform = platform,
         config = CoreConfig(
-            dataDir = File(app.filesDir, "killcam"),
+            dataDir = File(app.filesDir, "killcam").asKillcamPath(),
             port = config.port,
             limits = StoreLimits(maxNetworkCalls = config.maxNetworkCalls, maxBodyBytes = config.maxBodyBytes),
         ),
@@ -179,7 +180,7 @@ internal class KillcamRuntime(
     /** Called on the crashing thread, before the previous handler kills the process. */
     fun onCrash(thread: Thread, throwable: Throwable) {
         runCatching { capture.captureForCrash() }
-        core.onFatalCrash(thread, throwable)
+        core.onFatalCrash(thread.name, throwable)
     }
 
     companion object {

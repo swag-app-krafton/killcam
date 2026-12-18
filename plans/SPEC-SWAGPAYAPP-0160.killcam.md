@@ -22,6 +22,8 @@ Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/bl
   `killcam/src/main/kotlin/com/krafton/killcam/internal/AndroidStorage.kt`,
   `killcam/src/main/kotlin/com/krafton/killcam/internal/KillcamRuntime.kt`
 - **Change:** The Android platform hands the core `kotlinx-io` paths and reports `platform = android`.
+  Landed with killcam-core/T2–T8: the paths, the thread name on a fatal crash, the blocking `pause` import and the
+  bundle's `Sink`; `platform = android` follows killcam-core/T10.
 - **Blocked by:** killcam-core/T8, killcam-core/T10
 - **Covers:** AC-1
 - **Verify:** `TEST && ./gradlew -q :sample:assembleDebug`

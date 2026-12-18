@@ -1,7 +1,9 @@
 package com.krafton.killcam.core
 
+import com.krafton.killcam.core.util.asKillcamPath
 import com.krafton.killcam.core.endpoints.EndpointRegistry
 import com.krafton.killcam.core.mock.BreakpointManager
+import com.krafton.killcam.core.mock.pause
 import com.krafton.killcam.core.mock.MockEngine
 import com.krafton.killcam.core.model.BreakStage
 import com.krafton.killcam.core.model.EndpointInput
@@ -53,7 +55,7 @@ class EndpointsAndBreakpointsTest {
     @Test
     fun dashboardEndpointsPersistAndExportBackToTheRepoFormat() {
         val dir = Files.createTempDirectory("killcam-endpoints").toFile()
-        val file = JsonFile(java.io.File(dir, "endpoints.json"), EndpointRegistry.storageSerializer)
+        val file = JsonFile(java.io.File(dir, "endpoints.json").asKillcamPath(), EndpointRegistry.storageSerializer)
         val registry = EndpointRegistry().apply { attachStorage(file); loadCatalog(catalog) }
         registry.put(EndpointInput(key = "/user/profile", method = "get"))
         // Re-saving a repo endpoint unchanged is not an edit.

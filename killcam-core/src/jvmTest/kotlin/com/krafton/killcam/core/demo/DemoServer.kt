@@ -1,5 +1,6 @@
 package com.krafton.killcam.core.demo
 
+import com.krafton.killcam.core.util.asKillcamPath
 import com.krafton.killcam.core.CoreConfig
 import com.krafton.killcam.core.KillcamCore
 import com.krafton.killcam.core.model.FlagType
@@ -45,7 +46,7 @@ fun main() {
 
 fun demoCore(dataDir: File, port: Int = 8090, clock: () -> Long = System::currentTimeMillis): KillcamCore {
     val platform = FakePlatform(File(dataDir, "app-files"))
-    val core = KillcamCore(platform, CoreConfig(dataDir = File(dataDir, "killcam"), port = port), clock = clock)
+    val core = KillcamCore(platform, CoreConfig(dataDir = File(dataDir, "killcam").asKillcamPath(), port = port), clock = clock)
     platform.core = core
     core.extras["Environment"] = "staging"
     core.extras["User"] = "rahul@swag (KYC: full)"
@@ -105,7 +106,7 @@ private fun seedPreviousCrash(dataDir: File) {
     // 11 steps end on PayFlow.Pin, where the stack trace below says it died.
     SwagPaySimulator(core) { now.addAndGet(it) }.run(forever = false, steps = 11)
     core.onFatalCrash(
-        Thread.currentThread(),
+        Thread.currentThread().name,
         IllegalStateException("VPA handle missing for payee").apply {
             stackTrace = arrayOf(
                 StackTraceElement("com.swag.pay.pay.PayFlow", "confirm", "PayFlow.kt", 142),

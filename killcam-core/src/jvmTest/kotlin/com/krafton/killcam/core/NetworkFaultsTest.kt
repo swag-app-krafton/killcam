@@ -1,5 +1,6 @@
 package com.krafton.killcam.core
 
+import com.krafton.killcam.core.util.asKillcamPath
 import com.krafton.killcam.core.mock.MockEngine
 import com.krafton.killcam.core.mock.NetworkConditionsEngine
 import com.krafton.killcam.core.model.MockAction
@@ -80,7 +81,7 @@ class NetworkFaultsTest {
             """[{"id":"a1","name":"old","enabled":true,"method":null,"urlPattern":"/x","matchType":"contains",
                "action":"fail","status":200,"headers":[],"body":"","delayMs":0,"failure":"no_network","hits":4,"createdMs":1}]""",
         )
-        val rule = MockEngine(JsonFile(file, MockEngine.storageSerializer())).list().single()
+        val rule = MockEngine(JsonFile(file.asKillcamPath(), MockEngine.storageSerializer())).list().single()
         assertEquals(0, rule.times)
         assertEquals(100, rule.probability)
         assertEquals(0, rule.hits)
@@ -130,11 +131,11 @@ class NetworkFaultsTest {
     @Test
     fun conditionsPersistAcrossRestartsAndReachTheTimeline() {
         val dir = Files.createTempDirectory("killcam-conditions").toFile()
-        val core = KillcamCore(com.krafton.killcam.core.demo.FakePlatform(dir), CoreConfig(dataDir = dir))
+        val core = KillcamCore(com.krafton.killcam.core.demo.FakePlatform(dir), CoreConfig(dataDir = dir.asKillcamPath()))
         core.conditions.set(NetworkConditionsInput(profile = NetworkProfile.Edge))
         assertTrue(core.store.timeline().any { it.label == "Network: 2G (EDGE)" })
 
-        val restarted = KillcamCore(com.krafton.killcam.core.demo.FakePlatform(dir), CoreConfig(dataDir = dir))
+        val restarted = KillcamCore(com.krafton.killcam.core.demo.FakePlatform(dir), CoreConfig(dataDir = dir.asKillcamPath()))
         assertEquals(NetworkProfile.Edge, restarted.conditions.get().profile)
         assertTrue(restarted.store.logs().any { it.message.contains("2G (EDGE)") }, "a leftover throttle must be visible")
         dir.deleteRecursively()

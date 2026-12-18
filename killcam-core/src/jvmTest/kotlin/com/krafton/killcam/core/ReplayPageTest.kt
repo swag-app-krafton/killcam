@@ -1,5 +1,6 @@
 package com.krafton.killcam.core
 
+import kotlinx.io.readByteArray
 import com.krafton.killcam.core.session.ReplayPage
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -48,10 +49,10 @@ class ReplayPageTest {
         val body = "</script><!-- \u2028 \u2029 \$1 \\ end \uD83D\uDE00"
         val json = KillcamJson.encodeToString(JsonObject.serializer(), buildJsonObject { put("body", body) })
 
-        val out = ByteArrayOutputStream()
+        val out = kotlinx.io.Buffer()
         assertTrue(ReplayPage.writeTo(template, json, out))
 
-        assertEquals(ReplayPage.render(template, json), out.toString(Charsets.UTF_8))
-        assertFalse(ReplayPage.writeTo("<html></html>", "{}", ByteArrayOutputStream()), "no tag, nothing written")
+        assertEquals(ReplayPage.render(template, json), out.readByteArray().decodeToString())
+        assertFalse(ReplayPage.writeTo("<html></html>", "{}", kotlinx.io.Buffer()), "no tag, nothing written")
     }
 }

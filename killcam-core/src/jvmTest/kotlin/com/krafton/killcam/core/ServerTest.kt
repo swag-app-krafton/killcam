@@ -280,7 +280,7 @@ class ServerTest {
 
         // The process "dies": the crash session must be there on the next launch.
         val crashedId = core.sessionId
-        core.onFatalCrash(Thread.currentThread(), IllegalStateException("boom"))
+        core.onFatalCrash(Thread.currentThread().name, IllegalStateException("boom"))
         core.stop()
         core = demoCore(dir, basePort)
         port = core.start()
