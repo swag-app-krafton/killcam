@@ -55,6 +55,7 @@ public object KillcamIos {
     private val flagListeners = LinkedHashMap<Any, FlagChangeListener>()
 
     private var trigger: IosTrigger? = null
+    private var touches: IosTouchTracker? = null
 
     private val core: KillcamCore? get() = synchronized(lock) { running }
 
@@ -89,6 +90,8 @@ public object KillcamIos {
         }
         running = core
         if (withUi) {
+            val capture = IosScreenCapture(core).also { platform.screenCapture = it }
+            touches = IosTouchTracker(core, capture).also { it.start() }
             trigger = IosTrigger(core) { mark("Bubble") }.also { it.start() }
             IosCrashHandler.install()
         }
@@ -100,6 +103,8 @@ public object KillcamIos {
         synchronized(lock) {
             trigger?.stop()
             trigger = null
+            touches?.stop()
+            touches = null
             running?.stop()
             running = null
             flags = FlagRegistry()
@@ -182,6 +187,12 @@ public object KillcamIos {
         val core = core ?: return
         if (name == core.store.currentScreen) return
         core.store.timeline(TimelineType.Screen, name, properties.toJson())
+        // The frame once the new screen has drawn.
+        val capture = (core.platform as? IosPlatform)?.screenCapture ?: return
+        platform.darwin.dispatch_after(
+            platform.darwin.dispatch_time(platform.darwin.DISPATCH_TIME_NOW, 400_000_000L),
+            platform.darwin.dispatch_get_main_queue(),
+        ) { capture.capture("screen") }
     }
 
     /** A custom replay marker, such as "deeplink: swag://pay". */

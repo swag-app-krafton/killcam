@@ -126,12 +126,12 @@ main thread; a test passes a background dispatcher because it has no main loop.
 
 ### T8 — Capture screenshots and taps for the replay
 - **Files:** `IOS/IosScreenCapture.kt`, `IOS/IosTouchTracker.kt`, `IOST/ReplayTest.kt`
-- **Change:** Frames from the key window; taps from a window gesture recogniser that never cancels touches; both on the
+- **Change:** Frames from the key window; taps, long presses and swipes from three stock recognisers on the app's window that never cancel or delay touches (Kotlin/Native does not expose the recogniser subclass hooks); both on the
   session timeline.
 - **Blocked by:** T1
 - **Covers:** AC-9
 - **Verify:** `TEST --tests '*ReplayTest*'`
-- **Status:** todo
+- **Status:** in-progress (frames checked on the simulator; taps checked on the iPhone 13 only)
 - **Commit:**
 
 ### T9 — Mark the moment and share the bug bundle

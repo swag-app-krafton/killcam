@@ -83,7 +83,13 @@ internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.M
     override val mmkv: MmkvProvider? = null
     override val remoteConfig: RemoteConfigProvider? = null
 
-    override suspend fun captureScreenshot(trigger: String): TimelineEvent? = null
+    /** Set once the in-app UI exists; without it (headless tests) there is no window to capture. */
+    @kotlin.concurrent.Volatile internal var screenCapture: IosScreenCapture? = null
+
+    override suspend fun captureScreenshot(trigger: String): TimelineEvent? {
+        val capture = screenCapture ?: return null
+        return withContext(main) { capture.capture(trigger) }
+    }
 
     override suspend fun runAction(action: ActionRegistry.Registered): ActionResult = withContext(main) {
         val result = core.actions.invoke(action.info.id)
