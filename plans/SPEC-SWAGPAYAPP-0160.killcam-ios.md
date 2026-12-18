@@ -111,7 +111,7 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T1, killcam-core/T11
 - **Covers:** AC-6
 - **Verify:** `TEST --tests '*PanelsTest*'`
-- **Status:** todo
+- **Status:** in-progress (Prefs from `UserDefaults` and Files from the sandbox's Documents, Library, Caches and tmp are in; Databases stay not integrated, because reading SQLite needs a sqlite binding this module does not have yet; the device panel already reads the device and process)
 - **Commit:**
 
 ### T7 — Record crashes with a link into the replay

@@ -15,6 +15,13 @@ import kotlin.random.Random
 class IosApiContractTest : ApiContractSuite() {
     override val platforms: List<String> = listOf("ios")
 
+    /** UserDefaults and the sandbox's files have sources; SQLite, MMKV and Remote Config have none on iOS. */
+    override val panelsWithoutSource: Map<String, String> = mapOf(
+        "/api/db" to "db",
+        "/api/mmkv" to "mmkv",
+        "/api/remote-config" to "remote-config",
+    )
+
     override fun startHost(platform: String): ContractHost {
         KillcamIos.stop()
         val dir = Path(SystemTemporaryDirectory, "killcam-ios-contract-${Random.nextLong().toULong()}")

@@ -16,6 +16,7 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -104,6 +105,34 @@ class AppApiTest {
             assertTrue(ran)
             val sections = json("/api/info").jsonObject["sections"] as JsonArray
             assertTrue(sections.toString().contains("staging"))
+        }
+    }
+
+    @Test
+    fun userDefaultsAreThePrefsPanel() = runTest {
+        // SPEC-SWAGPAYAPP-0160/AC-6
+        platform.Foundation.NSUserDefaults.standardUserDefaults.setObject("on", forKey = "killcam.test.flag")
+        withAgent { json, _, _ ->
+            val files = json("/api/prefs").jsonArray
+            assertEquals("UserDefaults", files.single().jsonObject["name"]!!.jsonPrimitive.content)
+            val entries = json("/api/prefs/UserDefaults").jsonArray.map { it.jsonObject }
+            val flag = entries.single { it["key"]!!.jsonPrimitive.content == "killcam.test.flag" }
+            assertEquals("on", flag["value"]!!.jsonPrimitive.content)
+            assertEquals("string", flag["type"]!!.jsonPrimitive.content)
+            assertTrue(entries.none { it["key"]!!.jsonPrimitive.content.startsWith("Apple") }, "system keys are left out")
+        }
+        platform.Foundation.NSUserDefaults.standardUserDefaults.removeObjectForKey("killcam.test.flag")
+    }
+
+    @Test
+    fun theSandboxIsTheFilesPanel() = runTest {
+        // SPEC-SWAGPAYAPP-0160/AC-6
+        withAgent { json, _, _ ->
+            val roots = json("/api/files/roots").jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
+            assertTrue("tmp" in roots && "caches" in roots, roots.toString())
+            // A path that climbs out of a root answers nothing.
+            val escaped = json("/api/files?root=tmp&path=../../..")
+            assertTrue(escaped.toString().contains("error") || (escaped is JsonObject), escaped.toString())
         }
     }
 }

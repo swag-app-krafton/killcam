@@ -77,9 +77,9 @@ internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.M
         )
     }
 
-    override val prefs: PrefsProvider? = null
+    override val prefs: PrefsProvider? = IosPrefsProvider()
     override val databases: DatabaseProvider? = null
-    override val files: FilesProvider? = null
+    override val files: FilesProvider? = iosFilesProvider()
     override val mmkv: MmkvProvider? = null
     override val remoteConfig: RemoteConfigProvider? = null
 
