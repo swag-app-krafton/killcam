@@ -4,8 +4,10 @@ import { liveStore, reloadSessions } from '../api/live';
 import { IconBtn } from '../kit/controls';
 import { KIcon } from '../kit/Icon';
 import { Sheet, SheetItem, SheetSection } from '../kit/overlays';
+import { TriggerSegmented } from '../kit/TriggerSetting';
 import { copyText } from '../lib/clipboard';
 import { fmtDateTime, plural } from '../lib/format';
+import { usbCommand } from '../lib/platform';
 import { callNative, hasNative, nativeConnection, onNativeEvent, type NativeConnection } from '../lib/native';
 import { appStore, setTheme } from '../state/app';
 import { navigate, replaceRoute, useRoute, type Panel } from '../state/router';
@@ -97,6 +99,7 @@ function OverflowSheet({ page, setPage, onClose }: { page: 'menu' | 'connect'; s
         onClick={() => setPage('connect')}
         right={<KIcon name="chevron-right" size={14} />}
       />
+      <SheetItem icon={<KIcon name="device" size={18} />} label="Open Killcam by" hint="Shake the phone, or tap the floating bubble." right={<TriggerSegmented />} />
       <SheetItem
         icon={<KIcon name={theme === 'dark' ? 'moon' : 'sun'} size={18} />}
         label="Theme"
@@ -139,7 +142,7 @@ function ConnectSheet({ onBack, onClose }: { onBack: () => void; onClose: () => 
     return () => clearTimeout(t);
   }, [pending]);
   const port = conn?.port || status?.port || 8090;
-  const usb = conn?.usbCommand || `adb forward tcp:${port} tcp:${port}`;
+  const usb = conn?.usbCommand || usbCommand(status?.platform, port);
   const wifiOn = conn ? conn.wifiEnabled : !!status?.wifiEnabled;
   const url = conn ? conn.wifiUrl : (status?.wifiUrl ?? null);
   const pin = conn?.pin ?? null;

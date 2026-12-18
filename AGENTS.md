@@ -24,7 +24,7 @@ The skill is the one definition every coding agent shares. Claude Code runs it a
 
 - **Public API:** any change to the public API in `killcam/` needs the same change in `killcam-no-op/`. Run `scripts/check-noop-api.sh`.
 - **Wire contract:** `dashboard/src/api/types.ts`, `killcam-core/.../model/Models.kt` and `docs/API.md` change together.
-- **Dashboard build:** after changing `dashboard/`, run `npm run build` in `dashboard/`. It rewrites `killcam-core/src/main/resources/killcam-web/`, which is what phones load, and that output is committed.
+- **Dashboard build:** after changing `dashboard/`, run `npm run build` in `dashboard/`. It rewrites `killcam-core/src/commonMain/resources/killcam-web/`, which is what phones load, and that output is committed.
 - **Design system:** never edit `dashboard/src/design/`, which is vendored from swagperf. Wrap it in `dashboard/src/kit/`, and re-sync with `scripts/sync-design-system.sh`.
 - **Security:** Killcam holds payment traffic, so it stays closed by default. The "Security model" section of `README.md` describes what that means.
 

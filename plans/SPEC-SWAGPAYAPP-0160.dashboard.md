@@ -48,8 +48,8 @@ A not-integrated answer is turned into a typed failure in `api/client.ts`, so th
 - **Blocked by:** T1
 - **Covers:** none
 - **Verify:** `TEST`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T4 — Let the tester choose shake or the bubble in the in-app menu
 - **Files:** `dashboard/src/kit/TriggerSetting.tsx`, `dashboard/src/kit/TriggerSetting.test.tsx`,
@@ -59,8 +59,8 @@ A not-integrated answer is turned into a typed failure in `api/client.ts`, so th
 - **Blocked by:** T1
 - **Covers:** AC-10
 - **Verify:** `TEST -- TriggerSetting`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T5 — Add the swagperf embed layout and point the build at the moved assets
 - **Files:** `dashboard/src/state/app.ts`, `dashboard/src/shell/AppShell.tsx`, `dashboard/src/state/app.test.ts`,
@@ -70,8 +70,8 @@ A not-integrated answer is turned into a typed failure in `api/client.ts`, so th
 - **Blocked by:** T1, killcam-core/T1
 - **Covers:** AC-14
 - **Verify:** `TEST -- app && (cd dashboard && npm run build) && test -f ../killcam-core/src/commonMain/resources/killcam-web/index.html`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T6 — Check that the branch changed nothing outside its sites
 - **Files:** none

@@ -713,7 +713,7 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
   - **A crash save** writes into the live directory (section 10).
   - **Pruning at startup:** directories without `summary.json` are deleted, then the newest 10 saved sessions are kept, by directory name.
   - **The zip** holds `session.json`, `network.har`, `screenshots/<id>.jpg`, `replay.html` and `README.txt` (app, device, session, crash, a file guide, how to open `replay.html` and a warning that the bundle holds personal and payment data as captured).
-  - **`replay.html`** is a second build of the dashboard (`dashboard/vite.standalone.config.ts`, committed to `killcam-core/src/main/resources/killcam-replay/replay.html`): one file with the JS, CSS and fonts inlined, because browsers refuse module scripts from `file://`. At export, `ReplayPage.render` writes the session's JSON into its `<script id="killcam-session" type="application/json">` tag, with `<` and U+2028/2029 escaped so nothing a session holds can end the tag.
+  - **`replay.html`** is a second build of the dashboard (`dashboard/vite.standalone.config.ts`, committed to `killcam-core/src/commonMain/resources/killcam-replay/replay.html`): one file with the JS, CSS and fonts inlined, because browsers refuse module scripts from `file://`. At export, `ReplayPage.render` writes the session's JSON into its `<script id="killcam-session" type="application/json">` tag, with `<` and U+2028/2029 escaped so nothing a session holds can end the tag.
     - It shows Replay, Network, Logs and Crashes of that one session, read-only: no sidebar entries for pages that act on a phone, no capture controls, no request to any server. Mock this and Repeat are hidden.
     - Frames are read from `screenshots/<id>.jpg` beside it. Opened without them (from a zip preview), Replay says "Frame not found. Unzip the whole bundle, then open replay.html from the folder."
     - It plays the recorded frames, so it is as smooth as they are: about one per 2.5 s when the app is idle. It is not a video.
@@ -1317,7 +1317,7 @@ These pages present features described above: calls in section 5, logs in sectio
   | `./gradlew :killcam-core:demo` | Demo server on :8090 |
   | `./scripts/check-noop-api.sh` | API parity check |
   | `./gradlew :sample:installDebug` | Sample app on a phone |
-  | `cd dashboard && npm run build` | `tsc --noEmit && vite build` into `killcam-core/src/main/resources/killcam-web/` (the whole folder is replaced) |
+  | `cd dashboard && npm run build` | `tsc --noEmit && vite build` into `killcam-core/src/commonMain/resources/killcam-web/` (the whole folder is replaced) |
   | `cd dashboard && npm run mock` | Mock server |
   | `cd dashboard && npm run dev` | Vite on :5173, proxying to `KILLCAM_URL` |
   | `cd rozenite-plugin && npm run build` | Rozenite panel |

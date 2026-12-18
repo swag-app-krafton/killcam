@@ -224,8 +224,8 @@ in T9 because the fake platform needs it to compile; T10 uses it.
 - **Blocked by:** dashboard/T2, dashboard/T3, dashboard/T4, dashboard/T5
 - **Covers:** none
 - **Verify:** `(cd dashboard && npm run build) && git diff --exit-code -- killcam-core/src/commonMain/resources/killcam-web`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T15 — Check that the branch changed nothing outside its sites
 - **Files:** none

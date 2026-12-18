@@ -309,7 +309,7 @@ kc help                               # the short commands above; kc test runs e
 ./gradlew :sample:installDebug        # demo app on a device
 
 cd dashboard && npm run mock          # dashboard against a Node mock of the API
-cd dashboard && npm run build         # rebuilds killcam-core/src/main/resources/killcam-web
+cd dashboard && npm run build         # rebuilds killcam-core/src/commonMain/resources/killcam-web
 cd rozenite-plugin && npm run build   # Rozenite panel (needed before an app can load it)
 ```
 

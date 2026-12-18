@@ -2,6 +2,7 @@ import type { MockRuleInput } from '../api/types';
 import { callNative, nativeBridge } from '../lib/native';
 import { load, save } from '../lib/storage';
 import { embeddedSession } from '../standalone/embedded';
+import { parseEmbed } from './embed';
 import { createStore } from './store';
 
 export type Theme = 'dark' | 'light';
@@ -18,7 +19,7 @@ export interface AppState {
   embed: boolean;
   /** replay.html in a bug bundle: one embedded session, no phone to talk to. */
   standalone: boolean;
-  /** ?embed=devtools: iframed in React Native DevTools (host shows the brand). */
+  /** ?embed=devtools or ?embed=swagperf: iframed by a host that shows the brand. */
   devtools: boolean;
   /** The sidebar collapsed to a rail of two-letter codes (desktop). */
   railPinned: boolean;
@@ -34,15 +35,14 @@ export interface AppState {
   mockDraft: { input: MockRuleInput; testUrl: string } | null;
 }
 
-const params = new URLSearchParams(location.search);
-const embedParam = params.get('embed');
+const mode = parseEmbed(location.search);
 
 export const appStore = createStore<AppState>({
   theme: load<Theme>('killcam.theme', 'dark') === 'light' ? 'light' : 'dark',
-  embed: embedParam === '1',
+  embed: mode.embed,
   standalone: embeddedSession() !== null,
-  devtools: embedParam === 'devtools',
-  railPinned: load<boolean>('killcam.rail', embedParam === 'devtools'),
+  devtools: mode.devtools,
+  railPinned: load<boolean>('killcam.rail', mode.devtools),
   drawerOpen: false,
   detailsOpen: false,
   selected: 'live',
