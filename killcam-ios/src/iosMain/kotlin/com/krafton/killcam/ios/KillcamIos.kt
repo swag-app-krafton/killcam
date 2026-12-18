@@ -88,7 +88,10 @@ public object KillcamIos {
             return false
         }
         running = core
-        if (withUi) trigger = IosTrigger(core) { mark("Bubble") }.also { it.start() }
+        if (withUi) {
+            trigger = IosTrigger(core) { mark("Bubble") }.also { it.start() }
+            IosCrashHandler.install()
+        }
         true
     }
 
@@ -108,6 +111,11 @@ public object KillcamIos {
     }
 
     // ------------------------------------------------------------------ network --
+
+    /** A fatal error as the crash handler reports it: recorded, and the session written to disk before the app ends. */
+    internal fun fatal(type: String, message: String?, stackTrace: String?) {
+        core?.onFatalError(type, message, stackTrace, "main")
+    }
 
     /** Opens the in-app window now, as a shake or the bubble does. False before [start] or while the app has no foreground scene. */
     public fun open(): Boolean = trigger?.window?.open() ?: false

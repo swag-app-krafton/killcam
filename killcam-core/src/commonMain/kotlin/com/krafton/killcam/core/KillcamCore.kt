@@ -243,8 +243,16 @@ public class KillcamCore(
      * Runs on the dying thread inside the uncaught-exception handler, so it
      * must not hop threads or wait on anything the crash might have broken.
      */
-    public fun onFatalCrash(threadName: String, throwable: Throwable): Crash {
-        val crash = store.crash(throwable, threadName, fatal = true)
+    public fun onFatalCrash(threadName: String, throwable: Throwable): Crash =
+        store.crash(throwable, threadName, fatal = true).also(::saveCrashedSession)
+
+    /** [onFatalCrash] for a crash with no Kotlin throwable: an Objective-C exception, with the stack as text. */
+    public fun onFatalError(type: String, message: String?, stackTrace: String?, threadName: String): Crash {
+        val trace = stackTrace?.takeIf { it.isNotBlank() } ?: "$type: ${message.orEmpty()}"
+        return store.crash(type, message, trace, threadName, fatal = true).also(::saveCrashedSession)
+    }
+
+    private fun saveCrashedSession(crash: Crash) {
         runCatching {
             val summary = liveSummary().copy(
                 endMs = crash.ts,
@@ -254,7 +262,6 @@ public class KillcamCore(
             )
             sessions.save(liveBundle(summary))
         }
-        return crash
     }
 
     public fun recordException(throwable: Throwable, message: String?): Crash {

@@ -121,8 +121,8 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T1
 - **Covers:** AC-8
 - **Verify:** `TEST --tests '*CrashTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done (the shared core gained `onFatalError` for a crash with no Kotlin throwable; the handler is installed by `start()` only, so tests do not hook the test process)
+- **Commit:** see git log
 
 ### T8 — Capture screenshots and taps for the replay
 - **Files:** `IOS/IosScreenCapture.kt`, `IOS/IosTouchTracker.kt`, `IOST/ReplayTest.kt`

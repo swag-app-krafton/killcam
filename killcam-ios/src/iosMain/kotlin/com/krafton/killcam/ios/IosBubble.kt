@@ -51,6 +51,9 @@ internal class IosBubble(private val onOpen: () -> Unit, private val onMark: () 
         bubble.backgroundColor = UIColor.redColor
         bubble.layer.cornerRadius = SIZE / 2
         bubble.alpha = 0.85
+        // A white ring, so the dot still shows on a red screen.
+        bubble.layer.borderWidth = 3.0
+        bubble.layer.borderColor = UIColor.whiteColor.CGColor
         bubble.rootViewController = UIViewController(nibName = null, bundle = null)
         bubble.addGestureRecognizer(UITapGestureRecognizer(target, NSSelectorFromString("tapped")))
         bubble.addGestureRecognizer(UILongPressGestureRecognizer(target, NSSelectorFromString("held:")))
