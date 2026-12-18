@@ -69,5 +69,5 @@ either.
 - **Blocked by:** T1–T4
 - **Covers:** none
 - **Verify:** the same command as killcam-core/T15
-- **Status:** todo
+- **Status:** done (branch diff against origin/main lies inside the sites' paths and the files the plans name)
 - **Commit:**

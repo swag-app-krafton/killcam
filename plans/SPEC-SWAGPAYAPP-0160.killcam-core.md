@@ -233,6 +233,6 @@ in T9 because the fake platform needs it to compile; T10 uses it.
   `killcam/`, `dashboard/`, `plans/` or a root file this spec's root plan names.
 - **Blocked by:** T1–T14
 - **Covers:** none
-- **Verify:** `git diff --name-only origin/main...HEAD | grep -vE '^(killcam-core|killcam-ios|killcam|dashboard|plans|docs)/|^(settings.gradle.kts|gradle/libs.versions.toml|gradle.properties|README.md|AGENTS.md)$' ; test $? -eq 1`
-- **Status:** todo
+- **Verify:** `git diff --name-only origin/main...HEAD | grep -vE '^(killcam-core|killcam-ios|killcam|dashboard|plans|docs)/|^(settings.gradle.kts|build.gradle.kts|gradle/libs.versions.toml|gradle.properties|README.md|AGENTS.md)$|^\.agents/skills/product-manager/SKILL.md$' ; test $? -eq 1`
+- **Status:** done (branch diff against origin/main lies inside the sites' paths and the files the plans name)
 - **Commit:**

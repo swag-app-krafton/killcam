@@ -230,5 +230,5 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Blocked by:** T1–T17
 - **Covers:** none
 - **Verify:** the same command as killcam-core/T15
-- **Status:** todo
+- **Status:** done (branch diff against origin/main lies inside the sites' paths and the files the plans name)
 - **Commit:**

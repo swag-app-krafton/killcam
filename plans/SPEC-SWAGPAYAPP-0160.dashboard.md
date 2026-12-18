@@ -79,5 +79,5 @@ A not-integrated answer is turned into a typed failure in `api/client.ts`, so th
 - **Blocked by:** T1–T5
 - **Covers:** none
 - **Verify:** the same command as killcam-core/T15
-- **Status:** todo
+- **Status:** done (branch diff against origin/main lies inside the sites' paths and the files the plans name)
 - **Commit:**
