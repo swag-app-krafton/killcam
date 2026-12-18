@@ -16,6 +16,7 @@ import com.krafton.killcam.core.platform.MmkvProvider
 import com.krafton.killcam.core.platform.PrefsProvider
 import com.krafton.killcam.core.platform.RemoteConfigProvider
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -36,7 +37,7 @@ import kotlin.coroutines.resume
  * run-time actions. Sources for the storage panels and screenshots are added as they are built; until then those
  * answers stay null and the dashboard shows the panel as not integrated.
  */
-internal class IosPlatform : KillcamPlatform {
+internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.Main) : KillcamPlatform {
     lateinit var core: KillcamCore
 
     private fun plist(key: String): String? = NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String
@@ -84,13 +85,13 @@ internal class IosPlatform : KillcamPlatform {
 
     override suspend fun captureScreenshot(trigger: String): TimelineEvent? = null
 
-    override suspend fun runAction(action: ActionRegistry.Registered): ActionResult = withContext(Dispatchers.Main) {
+    override suspend fun runAction(action: ActionRegistry.Registered): ActionResult = withContext(main) {
         val result = core.actions.invoke(action.info.id)
         core.store.timeline(TimelineType.Custom, "Action: ${action.info.label}")
         result
     }
 
-    override suspend fun openDeepLink(uri: String): ActionResult = withContext(Dispatchers.Main) {
+    override suspend fun openDeepLink(uri: String): ActionResult = withContext(main) {
         val url = NSURL.URLWithString(uri) ?: return@withContext ActionResult(false, "Not a valid link: $uri")
         val opened = suspendCancellableCoroutine { continuation ->
             UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any?>()) { ok -> continuation.resume(ok) }

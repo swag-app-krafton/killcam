@@ -84,8 +84,8 @@ expects the five panels to answer not integrated; T6 changes that list as source
 - **Blocked by:** T1
 - **Covers:** AC-4, AC-7
 - **Verify:** `TEST --tests '*InspectorTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T5 — List calls made outside the network client
 - **Files:** `IOS/KillcamIos.kt`, `IOST/InspectorTest.kt`
@@ -93,8 +93,16 @@ expects the five panels to answer not integrated; T6 changes that list as source
 - **Blocked by:** T4
 - **Covers:** AC-5
 - **Verify:** `TEST --tests '*InspectorTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
+
+**Departures (T4, T5).** The inspector decides at the request stage only: response-stage breakpoints, mid-body drops
+(`network_switch` fails the call whole), bandwidth throttling and repeat-from-the-dashboard are not on iOS yet and are
+listed in `KillcamInspector`'s documentation. Credentials are masked by default (`Authorization`, `Proxy-Authorization`,
+`Cookie`, `Set-Cookie`); the app's own header names (`at`, `rt`) reach Killcam through the neutral hook's
+`credentialHeaders` (app network/T1), so the app writes no Killcam call for them. The registries (flags, actions,
+endpoints) belong to `KillcamIos`, so they work before `start()`; `stop()` clears them for tests. Actions run on the
+main thread; a test passes a background dispatcher because it has no main loop.
 
 ### T6 — Give the storage and device panels their iOS sources
 - **Files:** `IOS/IosPlatform.kt`, `IOS/IosStorage.kt`, `IOST/PanelsTest.kt`
