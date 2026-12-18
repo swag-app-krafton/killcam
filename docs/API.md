@@ -264,8 +264,8 @@ Any other non-`/api` path falls back to `index.html`.
 
 ## In-app native bridge
 
-Inside the Android in-app window (`?embed=1`) the page also gets
-`window.KillcamNative`. It is never present in a desktop browser, so feature-detect it.
+Inside the in-app window (`?embed=1`) the page also gets
+`window.KillcamNative`, on Android and on iOS. It is never present in a desktop browser, so feature-detect it.
 Only the dashboard served by the local server is ever loaded in that WebView.
 
 | Method | Does |
@@ -277,3 +277,7 @@ Only the dashboard served by the local server is ever loaded in that WebView.
 | `setWifiSharing(enabled)` | Rebinds the server; fires `killcam-native` `{type:"connection"}` on `window` when done |
 | `setChrome(background, light)` | Paints the status/navigation bar strips to match the page theme |
 | `copy(text)` | Native clipboard |
+
+On iOS the same methods exist, and the share sheet is the iOS one. The window is a `WKWebView` that loads only
+`http://127.0.0.1:<port>/`; the bridge posts each call to a script message handler, so a call returns nothing; `getConnection()` answers from a
+string the native side keeps current, and the `killcam-native` event on `window` says when it changed.

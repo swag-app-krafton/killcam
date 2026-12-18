@@ -38,7 +38,7 @@ either.
 - **Blocked by:** killcam-core/T10, killcam-core/T11, killcam-core/T12
 - **Covers:** none
 - **Verify:** `grep -q '/api/settings/trigger' docs/API.md && grep -q 'not_integrated' docs/API.md && grep -q 'frame-ancestors' docs/API.md`
-- **Status:** in-progress (all but the iOS `window.KillcamNative` section, which waits for killcam-ios/T10)
+- **Status:** done
 - **Commit:** see git log
 
 ### T3 — Describe adding Killcam to an iOS app
@@ -49,7 +49,7 @@ either.
 - **Blocked by:** killcam-ios/T16
 - **Covers:** none
 - **Verify:** `! grep -q 'Android only for now' README.md && grep -q 'iproxy 8090 8090' README.md`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T4 — Update the tracker, the feature reference and the backlog
@@ -60,7 +60,7 @@ either.
 - **Blocked by:** killcam-ios/T15
 - **Covers:** none
 - **Verify:** `! grep -q 'Killcam is Android only' docs/BACKLOG.md docs/FEATURES.md`
-- **Status:** todo
+- **Status:** done
 - **Commit:**
 
 ### T5 — Check that the branch changed nothing outside its sites

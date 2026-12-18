@@ -417,7 +417,7 @@ Drafted by both product managers on 2026-09-25. The user decided these, on 2026-
 - **LeakCanary's heap dumps** pause the app while they run, and hold everything in the heap. They stay on the phone; the Files page can download them, behind the PIN over Wi-Fi; they never go into a bug bundle.
 - **The profileable release variant** must carry what release carries: `killcam-no-op`, T-007's release stub of the bridge, and no LeakCanary. A product flavour built as release gets `releaseImplementation`. A new build type gets neither `debugImplementation` nor `releaseImplementation`, so it needs its own no-op dependency, or it won't compile.
 - **"First frame" means the first frame the analyser receives.** That is what the app can see today (`CameraPlatformSurface.android.kt:236-239`). The first preview frame on screen is a different moment, which CameraX reports through `PreviewView`'s stream state (inferred, not checked). Both tools must use the same one; the definition in T-014 fixes it.
-- **Killcam is Android only** (F-014), so Killcam's side is Android only. swagperf's iOS side waits for its physical-iPhone lane.
+- **Killcam's iOS agent** (F-014) is in progress, so the camera markers are still Android only: iOS emits no `meta:killcam` signpost yet. swagperf's iOS side waits for its physical-iPhone lane.
 
 ### Open questions (the user's call)
 
