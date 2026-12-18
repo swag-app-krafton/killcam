@@ -67,10 +67,13 @@ public object KillcamIos {
     /** Starts Killcam. Returns false, and logs why, if the server could not start. */
     public fun start(): Boolean = startWith(locateAssets())
 
+    /** [start], naming the build the dashboard shows (the Xcode configuration, as `devDebug` names an Android build). */
+    public fun start(buildType: String): Boolean = startWith(locateAssets(), buildType = buildType)
+
     /** [start] with the dashboard's files (and optionally the data folder) given; tests use it, since a test binary has no framework bundle to read them from. */
-    internal fun startWith(assets: AssetSource?, dataDir: Path? = null, main: CoroutineDispatcher = Dispatchers.Main): Boolean = synchronized(lock) {
+    internal fun startWith(assets: AssetSource?, dataDir: Path? = null, main: CoroutineDispatcher = Dispatchers.Main, buildType: String? = null): Boolean = synchronized(lock) {
         if (running != null) return true
-        val platform = IosPlatform(main)
+        val platform = IosPlatform(main, buildType)
         val core = KillcamCore(platform, CoreConfig(dataDir = dataDir ?: dataDirectory()), flags = flags, actions = actions, endpoints = endpoints)
         platform.core = core
         pendingInfo.forEach { (key, value) -> core.extras[key] = value }
@@ -78,7 +81,8 @@ public object KillcamIos {
         try {
             core.start()
         } catch (e: Exception) {
-            NSLog("Killcam: could not start: %s", e.message ?: e.toString())
+            // No varargs: Kotlin/Native does not bridge a String through C varargs.
+            NSLog("Killcam: could not start: " + (e.message ?: e.toString()).replace("%", "%%"))
             return false
         }
         running = core

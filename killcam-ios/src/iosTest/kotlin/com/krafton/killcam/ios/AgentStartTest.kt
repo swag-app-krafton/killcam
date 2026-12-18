@@ -56,6 +56,21 @@ class AgentStartTest {
     }
 
     @Test
+    fun theAppNamesItsBuild() = runTest {
+        // SPEC-SWAGPAYAPP-0160/AC-2: the Xcode configuration reaches the dashboard through start(buildType:).
+        withContext(Dispatchers.Default) {
+            assertTrue(KillcamIos.startWith(DirectoryAssets(Path(TEST_ASSETS_DIR)), buildType = "ReleaseQA-Uat"))
+            val client = HttpClient(CIO)
+            try {
+                val info = Json.parseToJsonElement(client.get("${KillcamIos.localUrl}/api/info").bodyAsText()).jsonObject
+                assertEquals("ReleaseQA-Uat", info["buildType"]!!.jsonPrimitive.content)
+            } finally {
+                client.close()
+            }
+        }
+    }
+
+    @Test
     fun theDashboardIsServedFromTheAssets() = runTest {
         // SPEC-SWAGPAYAPP-0160/AC-2
         withAgent { client, base ->

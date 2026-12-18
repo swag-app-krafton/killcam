@@ -221,7 +221,7 @@ main thread; a test passes a background dispatcher because it has no main loop.
 - **Covers:** none
 - **Verify:** `TEST --tests '*StartTest*'` and `swiftc -typecheck killcam-ios/swift/Killcam.swift` (with the module map of
   the built framework)
-- **Status:** in-progress (`Killcam.start()` and the packaged Swift file exist; the inspector adapter waits for app usecases/T2, the window scene for T10/T11)
+- **Status:** in-progress (done: `Killcam.start()`, `start(buildType:)` named from the app's Xcode configuration, the inspector adapter that implements the app's `NetworkInspector` and installs through `IosNetworkInspection`, typechecked against the built `SwagCore` and `KillcamKit`; waits: the key window scene and the shake/bubble for T10/T11)
 - **Commit:** see git log
 
 ### T18 — Check that the branch changed nothing outside its sites

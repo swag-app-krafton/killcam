@@ -37,7 +37,7 @@ import kotlin.coroutines.resume
  * run-time actions. Sources for the storage panels and screenshots are added as they are built; until then those
  * answers stay null and the dashboard shows the panel as not integrated.
  */
-internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.Main) : KillcamPlatform {
+internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.Main, buildTypeName: String? = null) : KillcamPlatform {
     lateinit var core: KillcamCore
 
     private fun plist(key: String): String? = NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String
@@ -48,8 +48,8 @@ internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.M
     override val versionName: String = plist("CFBundleShortVersionString") ?: "0"
     override val versionCode: Long = plist("CFBundleVersion")?.toLongOrNull() ?: 0L
 
-    /** The app sets `KillcamBuildType` in its Info.plist from the Xcode configuration; without it the build is unnamed. */
-    override val buildType: String = plist("KillcamBuildType") ?: "unknown"
+    /** What the app named (`start(buildType:)`, from the Xcode configuration), else its Info.plist's `KillcamBuildType`; else unnamed. */
+    override val buildType: String = buildTypeName ?: plist("KillcamBuildType") ?: "unknown"
 
     override val deviceName: String = UIDevice.currentDevice.let { "${it.model} · iOS ${it.systemVersion}" }
 
