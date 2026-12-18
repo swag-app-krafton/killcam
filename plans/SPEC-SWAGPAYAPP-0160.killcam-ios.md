@@ -38,13 +38,13 @@ against it over HTTP; the agent's own tests use the same base URL.
 
 ### T1 — Start the agent on the simulator and answer status and info as iOS
 - **Files:** `killcam-ios/build.gradle.kts`, `IOS/KillcamIos.kt`, `IOS/IosPlatform.kt`, `IOST/AgentStartTest.kt`
-- **Change:** `KillcamIos.install()` builds the core with an iOS platform (name, bundle id, version and build from the
+- **Change:** `KillcamIos.start()` (named for the one-call start; see Choices) builds the core with an iOS platform (name, bundle id, version and build from the
   main bundle, device name, `platform = ios`) and starts the server on 127.0.0.1:8090; the module builds `KillcamKit`.
 - **Blocked by:** root/T1, killcam-core/T8, killcam-core/T10
 - **Covers:** AC-2
 - **Verify:** `TEST --tests '*AgentStartTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T2 — Serve the dashboard from the framework
 - **Files:** `killcam-ios/build.gradle.kts`, `IOS/IosDashboardAssets.kt`, `IOST/AgentStartTest.kt`
@@ -53,8 +53,14 @@ against it over HTTP; the agent's own tests use the same base URL.
 - **Blocked by:** T1
 - **Covers:** AC-2
 - **Verify:** `TEST --tests '*AgentStartTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** in-progress (the agent reads the framework bundle; the copy into each slice is T16)
+- **Commit:** see git log
+
+**Departures (T1, T2).** `install()` is `start()`. A simulator test process receives no environment, and a test binary has
+no framework bundle, so the tests read the dashboard's files from the source tree through a generated constant
+(`TEST_ASSETS_DIR`) and call the internal `startWith(assets)`; the framework-bundle lookup (`locateAssets`) is exercised
+by the packaged framework (T16) and on the device (app ios/T7). The build type comes from an optional Info.plist key
+`KillcamBuildType` that the app's Killcam configurations set from `$(CONFIGURATION)`.
 
 ### T3 — Run the API contract suite against the iOS agent
 - **Files:** `IOST/IosApiContractTest.kt`
