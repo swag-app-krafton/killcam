@@ -34,13 +34,13 @@ Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/bl
 - **Files:** `killcam/src/shared/kotlin/com/krafton/killcam/KillcamConfig.kt`,
   `killcam/src/main/kotlin/com/krafton/killcam/internal/KillcamRuntime.kt`,
   `killcam/src/test/kotlin/com/krafton/killcam/TriggerDefaultTest.kt`
-- **Change:** `showBubble` defaults to false and `shakeToOpen` stays true; the stored trigger choice, when present,
+- **Change:** `showBubble` defaults to false and `shakeToOpen` stays true (the policy sits in `TriggerPolicy`, a pure object, so it is unit-tested without a device); the stored trigger choice, when present,
   wins over the app's config.
 - **Blocked by:** killcam-core/T12
 - **Covers:** AC-10
 - **Verify:** `TEST --tests '*TriggerDefaultTest*' && scripts/check-noop-api.sh`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T3 — Apply a trigger change live
 - **Files:** `killcam/src/main/kotlin/com/krafton/killcam/internal/KillcamRuntime.kt`,
@@ -50,8 +50,8 @@ Spec: [SPEC-SWAGPAYAPP-0160](https://github.com/swag-app-krafton/kinvrs-canon/bl
 - **Blocked by:** T2
 - **Covers:** AC-10
 - **Verify:** `TEST --tests '*TriggerDefaultTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
 
 ### T4 — Check that the branch changed nothing outside its sites
 - **Files:** none

@@ -230,7 +230,7 @@ F-002 (network conditions, fault injection, endpoint catalogue, repeat and break
 | Field | Default | Effect |
 |---|---|---|
 | `port` | `8090` | Server port. The server tries `port` to `port + 9`. |
-| `showBubble` | `true` | The floating bubble (section 25) |
+| `showBubble` | `false` | The floating bubble (section 25) instead of shake. A tester's choice in the Killcam menu overrides it |
 | `showNotification` | `true` | The ongoing notification (section 25) |
 | `shakeToOpen` | `true` | Two shakes open the in-app window |
 | `captureScreenshots` | `true` | Screenshots (section 12) |

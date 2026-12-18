@@ -49,6 +49,7 @@ internal class KillcamRuntime(
     val bubble = Bubble(this)
     val notifier = Notifier(this)
     private val shake = ShakeDetector(app) { openInspector() }
+    @Volatile private var foreground = false
     private val logcat = LogcatReader(core.store, config.ignoredLogTags)
 
     @Volatile var serverStarted = false
@@ -63,6 +64,15 @@ internal class KillcamRuntime(
 
     init {
         platform.core = core
+        core.trigger.default = TriggerPolicy.defaultFor(config)
+        core.trigger.onChange { main.post { applyTrigger() } }
+    }
+
+    /** Starts or stops shake, and shows or hides the bubble, to match the current trigger. */
+    fun applyTrigger() {
+        val trigger = core.trigger.current
+        if (TriggerPolicy.shakeActive(trigger, config, foreground)) shake.start() else shake.stop()
+        activities.current()?.let { if (TriggerPolicy.bubbleActive(trigger)) bubble.attach(it) else bubble.detach(it) }
     }
 
     fun start() {
@@ -144,13 +154,15 @@ internal class KillcamRuntime(
     fun onForeground() {
         core.store.timeline(TimelineType.Lifecycle, "Foreground")
         logcat.intervalMs = LogcatReader.FOREGROUND_INTERVAL_MS
-        if (config.shakeToOpen) shake.start()
+        foreground = true
+        if (TriggerPolicy.shakeActive(core.trigger.current, config, foreground)) shake.start()
         capture.startPeriodic()
     }
 
     fun onBackground() {
         core.store.timeline(TimelineType.Lifecycle, "Background")
         logcat.intervalMs = LogcatReader.BACKGROUND_INTERVAL_MS
+        foreground = false
         shake.stop()
         capture.stopPeriodic()
     }
