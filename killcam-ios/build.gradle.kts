@@ -19,6 +19,10 @@ kotlin {
             implementation(project(":killcam-core"))
             implementation(libs.kotlinx.coroutines.core)
         }
+        iosTest {
+            // killcam-core's API contract suite, run here against the iOS agent.
+            kotlin.srcDir(rootProject.layout.projectDirectory.dir("killcam-core/src/contractSuite/kotlin"))
+        }
         iosTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)

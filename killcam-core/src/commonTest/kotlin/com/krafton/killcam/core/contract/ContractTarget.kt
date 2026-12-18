@@ -45,7 +45,7 @@ internal class ContractPlatform(override val platform: String = "ios") : Killcam
 }
 
 /** One running Killcam server on a scratch directory; [stop] removes the directory. */
-internal class ContractTarget(platformName: String = "ios") {
+internal class ContractTarget(platformName: String = "ios") : ContractHost {
     val dir: Path = Path(SystemTemporaryDirectory, "killcam-contract-${Random.nextLong().toULong()}")
         .also { SystemFileSystem.createDirectories(it) }
     val core: KillcamCore =
@@ -54,10 +54,9 @@ internal class ContractTarget(platformName: String = "ios") {
             // Away from 8090, so a running dashboard or demo cannot answer for the suite.
             CoreConfig(dataDir = Path(dir, "killcam"), port = 19_000 + Random.nextInt(0, 900)),
         )
-    val port: Int = core.start()
-    val base: String get() = "http://127.0.0.1:$port"
+    override val port: Int = core.start()
 
-    fun stop() {
+    override fun stop() {
         core.stop()
         runCatching { deleteTree(dir) }
     }

@@ -68,8 +68,13 @@ by the packaged framework (T16) and on the device (app ios/T7). The build type c
 - **Blocked by:** T2, killcam-core/T9
 - **Covers:** AC-3, AC-11
 - **Verify:** `TEST --tests '*IosApiContractTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** see git log
+
+**Departure (T3).** The suite is an abstract class in `killcam-core/src/contractSuite/`, compiled into both
+`killcam-core`'s common tests (`CoreApiContractTest`, on the JVM and on iOS) and `killcam-ios`'s iOS tests
+(`IosApiContractTest`); each supplies how to start its agent. The iOS agent has no storage sources yet, so the suite
+expects the five panels to answer not integrated; T6 changes that list as sources land.
 
 ### T4 — Bridge the app's network inspector to the mock engine and the network log
 - **Files:** `IOS/KillcamInspector.kt`, `IOST/InspectorTest.kt`

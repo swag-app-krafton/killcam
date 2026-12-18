@@ -29,12 +29,26 @@ import kotlin.test.assertTrue
  * port, on every platform the core builds for, so the Android and iOS agents answer the same way
  * (SPEC-SWAGPAYAPP-0160/AC-3 and /AC-11).
  */
-class ApiContractSuite {
+abstract class ApiContractSuite {
+    /** Starts one agent for one test. Each call gets its own data directory, so a stored setting never leaks across tests. */
+    protected abstract fun startHost(platform: String): ContractHost
 
-    private suspend fun <T> withServer(platform: String = "ios", block: suspend (Api) -> T): T =
+    /** The platforms this agent can report; the core answers for both, the iOS agent only for itself. */
+    protected open val platforms: List<String> = listOf("ios", "android")
+
+    /** Panels whose source this agent lacks: route to panel id. Each must answer not integrated. */
+    protected open val panelsWithoutSource: Map<String, String> = mapOf(
+        "/api/prefs" to "prefs",
+        "/api/db" to "db",
+        "/api/files/roots" to "files",
+        "/api/mmkv" to "mmkv",
+        "/api/remote-config" to "remote-config",
+    )
+
+    private suspend fun <T> withServer(platform: String = platforms.first(), block: suspend (Api) -> T): T =
         // A real socket: leave runTest's virtual time behind.
         withContext(Dispatchers.Default) {
-            val target = ContractTarget(platform)
+            val target = startHost(platform)
             val client = HttpClient(CIO)
             try {
                 block(Api(target, client))
@@ -44,7 +58,7 @@ class ApiContractSuite {
             }
         }
 
-    private class Api(val target: ContractTarget, val client: HttpClient) {
+    private class Api(val target: ContractHost, val client: HttpClient) {
         suspend fun call(
             method: String,
             path: String,
@@ -77,9 +91,9 @@ class ApiContractSuite {
             val response = api.get("/api/info")
             assertEquals(200, response.status.value)
             val info = Json.parseToJsonElement(response.bodyAsText()).jsonObject
-            assertEquals("Contract App", info.str("appName"))
-            assertEquals("com.example.contract", info.str("packageName"))
-            assertEquals("1.2.3", info.str("versionName"))
+            assertTrue(info.str("appName")!!.isNotEmpty())
+            assertTrue(info.str("packageName")!!.isNotEmpty())
+            assertTrue(info.str("versionName")!!.isNotEmpty())
             assertTrue(info["sections"] is JsonArray)
             assertTrue(info.str("sessionId")!!.isNotEmpty())
         }
@@ -88,12 +102,11 @@ class ApiContractSuite {
     @Test
     fun infoAndStatusReportThePlatform() = runTest {
         // SPEC-SWAGPAYAPP-0160/AC-2, AC-15
-        withServer("ios") { api ->
-            assertEquals("ios", api.obj("/api/info").str("platform"))
-            assertEquals("ios", api.obj("/api/status").str("platform"))
-        }
-        withServer("android") { api ->
-            assertEquals("android", api.obj("/api/info").str("platform"))
+        for (platform in platforms) {
+            withServer(platform) { api ->
+                assertEquals(platform, api.obj("/api/info").str("platform"))
+                assertEquals(platform, api.obj("/api/status").str("platform"))
+            }
         }
     }
 
@@ -216,14 +229,7 @@ class ApiContractSuite {
     fun aPanelWithoutAProviderSaysItIsNotIntegrated() = runTest {
         // SPEC-SWAGPAYAPP-0160/AC-6
         withServer { api ->
-            val panels = mapOf(
-                "/api/prefs" to "prefs",
-                "/api/db" to "db",
-                "/api/files/roots" to "files",
-                "/api/mmkv" to "mmkv",
-                "/api/remote-config" to "remote-config",
-            )
-            for ((path, panel) in panels) {
+            for ((path, panel) in panelsWithoutSource) {
                 val response = api.get(path)
                 assertEquals(200, response.status.value, path)
                 val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject

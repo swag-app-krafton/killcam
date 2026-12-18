@@ -36,11 +36,11 @@ public object KillcamIos {
     /** Starts Killcam. Returns false, and logs why, if the server could not start. */
     public fun start(): Boolean = startWith(locateAssets())
 
-    /** [start] with the dashboard's files given; tests use it, since a test binary has no framework bundle to read them from. */
-    internal fun startWith(assets: AssetSource?): Boolean = synchronized(lock) {
+    /** [start] with the dashboard's files (and optionally the data folder) given; tests use it, since a test binary has no framework bundle to read them from. */
+    internal fun startWith(assets: AssetSource?, dataDir: Path? = null): Boolean = synchronized(lock) {
         if (running != null) return true
         val platform = IosPlatform()
-        val core = KillcamCore(platform, CoreConfig(dataDir = dataDirectory()))
+        val core = KillcamCore(platform, CoreConfig(dataDir = dataDir ?: dataDirectory()))
         platform.core = core
         assets?.let { DashboardAssets.source = it }
         try {

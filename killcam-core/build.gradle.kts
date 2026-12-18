@@ -53,6 +53,10 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             api(libs.kotlinx.io.core) // Path is part of the public API
         }
+        commonTest {
+            // The contract suite is shared with :killcam-ios, which runs it against the iOS agent.
+            kotlin.srcDir("src/contractSuite/kotlin")
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
