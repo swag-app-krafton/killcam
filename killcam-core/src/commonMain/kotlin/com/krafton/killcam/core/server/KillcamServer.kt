@@ -6,6 +6,8 @@ import com.krafton.killcam.core.ApiException
 import com.krafton.killcam.core.KillcamCore
 import com.krafton.killcam.core.KillcamJson
 import com.krafton.killcam.core.model.ApiError
+import com.krafton.killcam.core.model.NotIntegrated
+import com.krafton.killcam.core.model.TriggerSetting
 import com.krafton.killcam.core.model.CaptureRequest
 import com.krafton.killcam.core.model.DeepLinkRequest
 import com.krafton.killcam.core.model.FlagUpdate
@@ -151,6 +153,8 @@ internal class KillcamServer(private val core: KillcamCore) {
 
     private fun Application.module() {
         intercept(ApplicationCallPipeline.Plugins) {
+            // The in-app window and the swagperf page frame the dashboard from loopback; nobody else may.
+            call.response.header("Content-Security-Policy", FRAME_ANCESTORS)
             val rejection = guard(call)
             if (rejection != null) {
                 call.respondJson(rejection.first, ApiError(rejection.second), ApiError.serializer())
@@ -213,6 +217,14 @@ internal class KillcamServer(private val core: KillcamCore) {
             call.noContent()
         }
         get("/api/live") { live() }
+
+        // ---- settings
+        apiGet("/api/settings/trigger") { call.respondJson(TriggerSetting(core.trigger.current)) }
+        apiPut("/api/settings/trigger") {
+            val setting = call.receiveJson<TriggerSetting>()
+            core.trigger.choose(setting.trigger)
+            call.respondJson(TriggerSetting(core.trigger.current))
+        }
 
         // ---- network
         apiGet("/api/network") { call.respondJson(core.store.networkSummaries()) }
@@ -384,10 +396,10 @@ internal class KillcamServer(private val core: KillcamCore) {
 
         // ---- firebase remote config
         apiGet("/api/remote-config") {
-            call.respondJson(io { core.remoteConfig(fetch = false) } ?: throw ApiException(501, "remote_config_unavailable"))
+            call.respondJson(io { core.remoteConfig(fetch = false) } ?: throw NotIntegratedException(Panel.RemoteConfig))
         }
         apiPost("/api/remote-config/fetch") {
-            call.respondJson(io { core.remoteConfig(fetch = true) } ?: throw ApiException(501, "remote_config_unavailable"))
+            call.respondJson(io { core.remoteConfig(fetch = true) } ?: throw NotIntegratedException(Panel.RemoteConfig))
         }
 
         // ---- databases
@@ -454,10 +466,10 @@ internal class KillcamServer(private val core: KillcamCore) {
         }
     }
 
-    private fun prefs() = core.platform.prefs ?: throw ApiException(501, "prefs_unavailable")
-    private fun mmkv() = core.platform.mmkv ?: throw ApiException(501, "mmkv_unavailable")
-    private fun databases() = core.platform.databases ?: throw ApiException(501, "databases_unavailable")
-    private fun files() = core.platform.files ?: throw ApiException(501, "files_unavailable")
+    private fun prefs() = core.platform.prefs ?: throw NotIntegratedException(Panel.Prefs)
+    private fun mmkv() = core.platform.mmkv ?: throw NotIntegratedException(Panel.Mmkv)
+    private fun databases() = core.platform.databases ?: throw NotIntegratedException(Panel.Db)
+    private fun files() = core.platform.files ?: throw NotIntegratedException(Panel.Files)
 
     private suspend fun <T> io(block: () -> T): T = withContext(ioDispatcher) { block() }
 
@@ -550,6 +562,8 @@ internal class KillcamServer(private val core: KillcamCore) {
             body()
         } catch (e: CancellationException) {
             throw e
+        } catch (e: NotIntegratedException) {
+            call.respondJson(HttpStatusCode.OK, e.answer(core.platform.platform), NotIntegrated.serializer())
         } catch (e: ApiException) {
             call.respondJson(HttpStatusCode.fromValue(e.status), ApiError(e.message ?: "error"), ApiError.serializer())
         } catch (e: SerializationException) {
@@ -606,6 +620,7 @@ internal class KillcamServer(private val core: KillcamCore) {
             explicitNulls = false
         }
         const val PORT_ATTEMPTS = 10
+        const val FRAME_ANCESTORS = "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*"
         const val HEARTBEAT_MS = 15_000L
         const val WEB_ROOT = "killcam-web"
 

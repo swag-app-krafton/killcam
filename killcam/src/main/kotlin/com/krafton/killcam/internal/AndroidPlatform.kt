@@ -50,6 +50,7 @@ internal class AndroidPlatform(private val app: Application, private val rt: Kil
     override val versionCode: Long = packageInfo?.let {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong()
     } ?: 0
+    override val platform: String = "android"
     override val buildType: String =
         if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) "debug" else "release"
     override val deviceName: String =

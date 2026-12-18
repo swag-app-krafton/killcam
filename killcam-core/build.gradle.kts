@@ -55,6 +55,10 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            // The CIO client runs on the JVM and on iOS, so one suite drives both servers.
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.cio)
         }
         jvmTest.dependencies {
             implementation(libs.junit)

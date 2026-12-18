@@ -33,6 +33,8 @@ import com.krafton.killcam.core.server.AccessControl
 import com.krafton.killcam.core.server.KillcamServer
 import com.krafton.killcam.core.session.SessionStore
 import com.krafton.killcam.core.store.JsonFile
+import com.krafton.killcam.core.store.TriggerPreference
+import com.krafton.killcam.core.model.TriggerSetting
 import com.krafton.killcam.core.store.KillcamStore
 import com.krafton.killcam.core.store.StoreLimits
 import kotlinx.serialization.json.JsonObject
@@ -99,6 +101,10 @@ public class KillcamCore(
 
     public val access: AccessControl = AccessControl(clock)
 
+    /** Shake or bubble: the tester's stored choice wins over the app's default. */
+    public val trigger: TriggerPreference =
+        TriggerPreference(JsonFile(Path(config.dataDir, "trigger.json"), TriggerSetting.serializer()))
+
     /** Free-form rows the app adds to the Device panel (`Killcam.setInfo`). */
     public val extras: MutableMap<String, String> = SyncMap()
 
@@ -136,6 +142,7 @@ public class KillcamCore(
     }
 
     public fun status(remote: Boolean): KillcamStatus = KillcamStatus(
+        platform = platform.platform,
         capturePaused = store.paused,
         wifiEnabled = access.wifiEnabled,
         wifiUrl = if (access.wifiEnabled) platform.lanAddress()?.let { "http://$it:$port" } else null,
@@ -151,6 +158,7 @@ public class KillcamCore(
     // ------------------------------------------------------------- info ----
 
     public fun appInfo(): AppInfo = AppInfo(
+        platform = platform.platform,
         appName = platform.appName,
         packageName = platform.packageName,
         versionName = platform.versionName,

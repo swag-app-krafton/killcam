@@ -150,17 +150,26 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Status:** done
 - **Commit:**
 
-### T9 — Write the API contract suite and run it on the JVM
+### T9 — Write the API contract suite and run it on the JVM and iOS
 - **Files:** `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ApiContractSuite.kt`,
-  `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ContractTarget.kt`,
-  `CORE/jvmTest/kotlin/com/krafton/killcam/core/contract/JvmApiContractTest.kt`
-- **Change:** One suite, given a base URL and a fake platform, checks every route in `docs/API.md` for status, headers
-  and JSON shape, plus the access rules (PIN required off loopback, non-loopback refused with sharing off).
+  `CORE/commonTest/kotlin/com/krafton/killcam/core/contract/ContractTarget.kt`
+- **Change:** One suite, in `commonTest`, starts the real server on a loopback port with a fake platform and drives it
+  with a Ktor client, so the same class runs on the JVM and on the iOS simulator. It checks status, headers and JSON
+  shape for the route families (session, streams, timeline, sessions and export, HAR, flags, panels, trigger setting)
+  and the loopback access rules (write needs `X-Killcam`, host must be a loopback or IP literal).
 - **Blocked by:** T8
-- **Covers:** AC-3, AC-11
-- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
-- **Status:** todo
-- **Commit:**
+- **Covers:** AC-3 (the routes it lists; each later task adds its own), AC-11 (the loopback rules only)
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*ApiContractSuite*'` and
+  `./gradlew -q -Pkillcam.iosSimulatorDevice=<UDID> :killcam-core:iosSimulatorArm64Test`
+- **Status:** done
+- **Commit:** see T13 (T9–T13 landed as one commit)
+
+**Departure (T9).** The suite is one concrete class in `commonTest`, not a JVM-only `JvmApiContractTest`: the CIO Ktor
+client and server both run on iOS, so the iOS simulator runs it unchanged, which also proves the server binds and
+answers there. It does not yet cover every route in `docs/API.md` (mocks, breakpoints, conditions, storage with a
+provider, live stream), nor the PIN rules over Wi-Fi: a non-loopback connection cannot be made from a loopback test.
+The PIN and sharing-off rules are proved from another device in killcam-ios/T12. `KillcamPlatform.platform` was added
+in T9 because the fake platform needs it to compile; T10 uses it.
 
 ### T10 — Report the platform in the info call
 - **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,
@@ -170,9 +179,9 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
   version and the link keys stay as they are. Lands with root/T2 and dashboard/T1 (one wire contract).
 - **Blocked by:** T9
 - **Covers:** AC-2, AC-15
-- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
-- **Status:** todo
-- **Commit:**
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*ApiContractSuite*'`
+- **Status:** done
+- **Commit:** see T13
 
 ### T11 — Answer a panel the platform cannot serve with a not-integrated payload
 - **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,
@@ -182,9 +191,9 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
   `{ "status": "not_integrated", "panel", "todo" }`, never a server error. Lands with root/T2 and dashboard/T1.
 - **Blocked by:** T9
 - **Covers:** AC-6
-- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
-- **Status:** todo
-- **Commit:**
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*ApiContractSuite*'`
+- **Status:** done
+- **Commit:** see T13
 
 ### T12 — Persist the tester's trigger choice
 - **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/model/Models.kt`,
@@ -195,9 +204,9 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
   restart and overrides the app's default; listeners hear a change. Lands with root/T2 and dashboard/T1.
 - **Blocked by:** T9
 - **Covers:** AC-10
-- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
-- **Status:** todo
-- **Commit:**
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*ApiContractSuite*'`
+- **Status:** done
+- **Commit:** see T13
 
 ### T13 — Allow framing by loopback origins only
 - **Files:** `CORE/commonMain/kotlin/com/krafton/killcam/core/server/KillcamServer.kt`,
@@ -205,9 +214,9 @@ server here, and `killcam-ios`'s simulator tests run it against the iOS agent.
 - **Change:** Every response carries `Content-Security-Policy: frame-ancestors 'self' http://127.0.0.1:* http://localhost:*`.
 - **Blocked by:** T9
 - **Covers:** AC-14
-- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*JvmApiContractTest*'`
-- **Status:** todo
-- **Commit:**
+- **Verify:** `./gradlew -q :killcam-core:jvmTest --tests '*ApiContractSuite*'`
+- **Status:** done
+- **Commit:** see T13
 
 ### T14 — Commit the rebuilt dashboard assets
 - **Files:** `CORE/commonMain/resources/killcam-web/**` (moved from `CORE/main/resources/killcam-web/`)

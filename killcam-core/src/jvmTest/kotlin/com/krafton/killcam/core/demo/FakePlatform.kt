@@ -48,6 +48,7 @@ class FakePlatform(private val filesRoot: File) : KillcamPlatform {
     override val packageName = "com.swag.pay"
     override val versionName = "1.0.0"
     override val versionCode = 1L
+    override val platform = "android"
     override val buildType = "debug"
     override val deviceName = "Desktop demo · JVM ${System.getProperty("java.version")}"
 

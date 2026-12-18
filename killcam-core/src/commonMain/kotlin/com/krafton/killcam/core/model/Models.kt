@@ -21,6 +21,8 @@ public data class InfoSection(val title: String, val items: List<KeyValue>)
 
 @Serializable
 public data class AppInfo(
+    /** `android` or `ios`: which agent answers. */
+    val platform: String,
     val appName: String,
     val packageName: String,
     val versionName: String,
@@ -35,6 +37,7 @@ public data class AppInfo(
 
 @Serializable
 public data class KillcamStatus(
+    val platform: String,
     val capturePaused: Boolean,
     val wifiEnabled: Boolean,
     val wifiUrl: String?,
@@ -718,3 +721,23 @@ public data class DeepLinkRequest(val uri: String)
 
 @Serializable
 public data class ApiError(val error: String)
+
+// ------------------------------------------------ not-integrated, trigger ---
+
+/** What a panel's routes answer when this build has no provider for it (the dashboard shows the warning screen). */
+@Serializable
+public data class NotIntegrated(
+    val status: String = "not_integrated",
+    val panel: String,
+    val todo: String,
+)
+
+@Serializable
+public enum class Trigger {
+    @SerialName("shake") Shake,
+    @SerialName("bubble") Bubble,
+}
+
+/** How a tester opens Killcam on the device. */
+@Serializable
+public data class TriggerSetting(val trigger: Trigger)

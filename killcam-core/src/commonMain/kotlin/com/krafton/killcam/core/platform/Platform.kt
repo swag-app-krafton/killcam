@@ -24,6 +24,9 @@ import kotlinx.io.files.SystemFileSystem
 
 /** Everything the core needs from the host platform. Android implements it; tests and the demo fake it. */
 public interface KillcamPlatform {
+    /** Which agent this is: `android` or `ios`. The dashboard words its USB and not-integrated text from it. */
+    public val platform: String
+
     public val appName: String
     public val packageName: String
     public val versionName: String
