@@ -6,6 +6,7 @@ import { useStore } from '../state/store';
 import { markMoment, saveSession, shareSession, toggleCapture } from './actions';
 import { SessionPicker } from './SessionPicker';
 import s from './Shell.module.css';
+import { platformName } from '../lib/platform';
 
 /** Recording, paused or reconnecting: the recording pulse is never colour alone. */
 export function CaptureStatus() {
@@ -67,6 +68,7 @@ export function TopBar({ narrow }: { narrow: boolean }) {
             {info ? (
               <>
                 Live debugging of the running app · {info.appName} {info.versionName} ({info.versionCode}) {info.buildType} · {info.deviceName}
+                {platformName(info.platform) ? ` · ${platformName(info.platform)}` : ''}
               </>
             ) : (
               <Text variant="meta">Connecting to the app…</Text>

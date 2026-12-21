@@ -159,7 +159,7 @@ Each decision below has its reason and the alternatives that were turned down. T
 |---|---|---|
 | **Swag Pay first** | It is native Kotlin and Compose (Kotlin Multiplatform) with some React Native screens, the closest to Lens. | The Swag app first, an Expo WebView shell that needs JS hooks and an Expo config plugin (F-015); or both in v1. |
 | **An on-device server, the Lens model** | No backend; no payment data leaves the phone. | A hosted dashboard with uploaded sessions and share links: it needs a backend, auth and a data-retention policy. |
-| **Android only in v1** | Scope. The HTTP API doesn't depend on the platform, so an iOS agent can serve the same dashboard later (F-014). | — |
+| **Android first, then iOS with the same core** | The HTTP API doesn't depend on the platform, so `killcam-core` became Kotlin Multiplatform and the iOS agent (F-014) serves the same server, store and dashboard. iOS ships as its own framework, linked only in the debug and QA configurations. | A second engine written in Swift. |
 | **`killcam-core` is pure JVM** | No phone was attached at first, so the server had to run on the laptop with fake data (the demo). It also keeps the logic unit-testable. | — |
 | **Contract first** | `dash/api/types.ts` is the single source of truth, mirrored by `core/model/Models.kt` and documented in `docs/API.md`. The dashboard and the Kotlin side were built in parallel against it. | — |
 | **Closed by default** | Killcam holds payment traffic. So: loopback only; Wi-Fi only with a fresh PIN; a Host check; the `X-Killcam` header on writes; sandboxed paths; SQL identifiers checked against the schema. | — (gaps remain: T-001, T-002) |
@@ -230,7 +230,7 @@ F-002 (network conditions, fault injection, endpoint catalogue, repeat and break
 | Field | Default | Effect |
 |---|---|---|
 | `port` | `8090` | Server port. The server tries `port` to `port + 9`. |
-| `showBubble` | `true` | The floating bubble (section 25) |
+| `showBubble` | `false` | The floating bubble (section 25) instead of shake. A tester's choice in the Killcam menu overrides it |
 | `showNotification` | `true` | The ongoing notification (section 25) |
 | `shakeToOpen` | `true` | Two shakes open the in-app window |
 | `captureScreenshots` | `true` | Screenshots (section 12) |
@@ -713,7 +713,7 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
   - **A crash save** writes into the live directory (section 10).
   - **Pruning at startup:** directories without `summary.json` are deleted, then the newest 10 saved sessions are kept, by directory name.
   - **The zip** holds `session.json`, `network.har`, `screenshots/<id>.jpg`, `replay.html` and `README.txt` (app, device, session, crash, a file guide, how to open `replay.html` and a warning that the bundle holds personal and payment data as captured).
-  - **`replay.html`** is a second build of the dashboard (`dashboard/vite.standalone.config.ts`, committed to `killcam-core/src/main/resources/killcam-replay/replay.html`): one file with the JS, CSS and fonts inlined, because browsers refuse module scripts from `file://`. At export, `ReplayPage.render` writes the session's JSON into its `<script id="killcam-session" type="application/json">` tag, with `<` and U+2028/2029 escaped so nothing a session holds can end the tag.
+  - **`replay.html`** is a second build of the dashboard (`dashboard/vite.standalone.config.ts`, committed to `killcam-core/src/commonMain/resources/killcam-replay/replay.html`): one file with the JS, CSS and fonts inlined, because browsers refuse module scripts from `file://`. At export, `ReplayPage.render` writes the session's JSON into its `<script id="killcam-session" type="application/json">` tag, with `<` and U+2028/2029 escaped so nothing a session holds can end the tag.
     - It shows Replay, Network, Logs and Crashes of that one session, read-only: no sidebar entries for pages that act on a phone, no capture controls, no request to any server. Mock this and Repeat are hidden.
     - Frames are read from `screenshots/<id>.jpg` beside it. Opened without them (from a zip preview), Replay says "Frame not found. Unzip the whole bundle, then open replay.html from the folder."
     - It plays the recorded frames, so it is as smooth as they are: about one per 2.5 s when the app is idle. It is not a video.
@@ -1317,7 +1317,7 @@ These pages present features described above: calls in section 5, logs in sectio
   | `./gradlew :killcam-core:demo` | Demo server on :8090 |
   | `./scripts/check-noop-api.sh` | API parity check |
   | `./gradlew :sample:installDebug` | Sample app on a phone |
-  | `cd dashboard && npm run build` | `tsc --noEmit && vite build` into `killcam-core/src/main/resources/killcam-web/` (the whole folder is replaced) |
+  | `cd dashboard && npm run build` | `tsc --noEmit && vite build` into `killcam-core/src/commonMain/resources/killcam-web/` (the whole folder is replaced) |
   | `cd dashboard && npm run mock` | Mock server |
   | `cd dashboard && npm run dev` | Vite on :5173, proxying to `KILLCAM_URL` |
   | `cd rozenite-plugin && npm run build` | Rozenite panel |
@@ -1327,6 +1327,27 @@ These pages present features described above: calls in section 5, logs in sectio
 - **Open items:** B-001, B-002, T-004, T-006, T-013.
 
 ---
+
+## 36. iOS agent
+
+- **What:** the same server, store and dashboard as Android, in `killcam-core` (Kotlin Multiplatform), with an iOS platform in `killcam-ios/`. It builds `KillcamKit.xcframework`, which only the debug and QA configurations of an app link. `Killcam.swift` ships beside it and is the one file the app compiles; the app's own code is `Killcam.start()` inside `#if SWAG_KILLCAM`.
+- **Trigger:** shake by default on both platforms, with no floating bubble until the tester chooses it. The choice is `/api/settings/trigger` (`shake` or `bubble`), stored on the device, and is applied again each time the app becomes active, because `start()` runs before UIKit has a scene.
+- **Panels:**
+
+  | Panel | iOS |
+  |---|---|
+  | Network | Through the app's network inspector hook; mocks, conditions, delays and request-stage breakpoints apply. Vendor SDK calls by `recordCall`. Bodies decode as UTF-8 or Latin-1. Header values for `authorization`, `proxy-authorization`, `cookie`, `set-cookie` and the app's token headers are masked |
+  | Logs | `Killcam.log`, events, and the app's `NSLog` and own-subsystem `os_log` lines (read from `OSLogStore` by `Killcam.swift`, every 2 s) |
+  | Crashes | Fatal Objective-C exceptions and Kotlin exceptions are saved as the process dies and listed on the next launch with their session; non-fatal errors by `recordError` |
+  | Replay | Frames of the app's window (JPEG, 0.5 quality) on screen change, mark and 700 ms after a tap; taps, long presses and swipes with positions |
+  | Storage | `UserDefaults` as one Prefs file, the sandbox's documents, library, caches and tmp as Files. Databases, MMKV and Remote Config return `not_integrated` and the dashboard shows a notice |
+  | Device, Flags, Actions | As on Android; deep links open through `UIApplication.open` |
+
+- **In-app window:** a `UIWindow` above the app holding a `WKWebView` on `http://127.0.0.1:<port>/?embed=1`, with `window.KillcamNative` as a script message handler (API.md). Navigation off loopback is refused.
+- **Wi-Fi sharing:** the address is `en0`, else another `en*` interface; the PIN and bind-all rules are the core's, so they are the same as Android's. `NSLocalNetworkUsageDescription` is set by the app's Killcam configuration.
+- **Killcam-free builds:** the app's other configurations do not link the framework; `tools/check-killcam-free.sh` scans a built `.app` for it.
+- **Known limits:** the simulator has no accelerometer (shake works on a device only); no SQLite binding yet (T-017); no `meta:killcam` signpost, so a swagperf trace carries no Killcam marker from iOS.
+- **Tests:** `killcam-ios` iOS simulator tests (`./gradlew :killcam-ios:iosSimulatorArm64Test -Pkillcam.iosSimulatorDevice=<UDID>`), including the contract suite that the Android agent also passes; close any running app first, because a running agent holds port 8090.
 
 ## Reference
 

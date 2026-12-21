@@ -8,8 +8,11 @@ package com.krafton.killcam
 public data class KillcamConfig @JvmOverloads constructor(
     /** First port to try; the next free one is used if taken. Forward it with `adb forward tcp:P tcp:P`. */
     val port: Int = 8090,
-    /** Draggable Killcam button over the app. Tap opens the inspector, long-press marks the moment. */
-    val showBubble: Boolean = true,
+    /**
+     * Open Killcam with a draggable button over the app instead of a shake (tap opens the inspector, long-press marks
+     * the moment). Off by default: shake is the default trigger. A tester's choice in the Killcam menu overrides it.
+     */
+    val showBubble: Boolean = false,
     /** Ongoing notification with the dashboard address. Needs POST_NOTIFICATIONS on Android 13+. */
     val showNotification: Boolean = true,
     /** Shake the device to open the inspector. */

@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Debug
 import android.os.SystemClock
 import com.krafton.killcam.core.KillcamCore
+import com.krafton.killcam.core.util.asKillcamPath
 import com.krafton.killcam.core.model.ActionResult
 import com.krafton.killcam.core.model.FileRoot
 import com.krafton.killcam.core.model.InfoSection
@@ -49,6 +50,7 @@ internal class AndroidPlatform(private val app: Application, private val rt: Kil
     override val versionCode: Long = packageInfo?.let {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong()
     } ?: 0
+    override val platform: String = "android"
     override val buildType: String =
         if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) "debug" else "release"
     override val deviceName: String =
@@ -59,7 +61,7 @@ internal class AndroidPlatform(private val app: Application, private val rt: Kil
     override val files: FilesProvider = DirectoryFilesProvider(
         buildList {
             fun root(id: String, label: String, dir: File?) {
-                if (dir != null) add(FileRoot(id, label, dir.absolutePath) to dir)
+                if (dir != null) add(FileRoot(id, label, dir.absolutePath) to dir.asKillcamPath())
             }
             root("files", "Files", app.filesDir)
             root("cache", "Cache", app.cacheDir)

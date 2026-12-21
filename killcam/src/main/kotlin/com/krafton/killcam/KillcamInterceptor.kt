@@ -1,5 +1,6 @@
 package com.krafton.killcam
 
+import com.krafton.killcam.core.mock.pause
 import com.krafton.killcam.core.model.BreakOn
 import com.krafton.killcam.core.model.BreakStage
 import com.krafton.killcam.core.model.Header

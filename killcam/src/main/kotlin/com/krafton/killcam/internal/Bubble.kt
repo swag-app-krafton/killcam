@@ -31,7 +31,7 @@ internal class Bubble(private val rt: KillcamRuntime) {
     private val prefs = rt.app.getSharedPreferences("killcam_ui", Context.MODE_PRIVATE)
 
     fun attach(activity: Activity) {
-        if (!rt.config.showBubble) return
+        if (!TriggerPolicy.bubbleActive(rt.core.trigger.current)) return
         val decor = activity.window?.decorView ?: return
         decor.post {
             if (activity.isFinishing || activity.isDestroyed || rt.activities.current() !== activity) return@post

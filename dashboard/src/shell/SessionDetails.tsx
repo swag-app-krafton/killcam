@@ -1,8 +1,10 @@
 import { Badge, Banner, Button, CodeBlock, DescriptionList, Row, Stack, Text, type Description } from '@/design';
 import { liveStore } from '../api/live';
 import { KDialog } from '../kit/overlays';
+import { TriggerSegmented } from '../kit/TriggerSetting';
 import { copyText } from '../lib/clipboard';
 import { fmtDateTime } from '../lib/format';
+import { platformName, usbCommand } from '../lib/platform';
 import { nativeConnection } from '../lib/native';
 import { appStore } from '../state/app';
 import { bundleStore, useSessionView } from '../state/session';
@@ -24,8 +26,11 @@ export function SessionDetailsDialog() {
   const close = () => appStore.set({ detailsOpen: false });
   const nat = open && live ? nativeConnection() : null;
   const port = nat?.port || status?.port || 8090;
+  const platform = info?.platform ?? status?.platform;
+  const usb = usbCommand(platform, port);
   const connection: Description[] = live
     ? [
+        { term: 'Platform', value: platformName(platform) },
         { term: 'You are connected over', value: status ? (status.remote ? 'Wi-Fi, with the PIN' : 'USB or the phone itself') : null },
         { term: 'Port', value: String(port) },
         { term: 'Wi-Fi sharing', value: status ? (status.wifiEnabled ? 'On' : 'Off') : null },
@@ -67,7 +72,11 @@ export function SessionDetailsDialog() {
               Connection
             </Text>
             <DescriptionList items={connection} />
-            <CodeBlock lang="From a laptop over USB, then open localhost" code={`adb forward tcp:${port} tcp:${port}\nopen http://localhost:${port}`} onCopy={(c) => void copyText(c)} />
+            <Row gap={8} wrap>
+              <Text variant="label">Open Killcam on the phone by</Text>
+              <TriggerSegmented />
+            </Row>
+            <CodeBlock lang="From a laptop over USB, then open localhost" code={`${usb}\nopen http://localhost:${port}`} onCopy={(c) => void copyText(c)} />
           </Stack>
         )}
         {app && (

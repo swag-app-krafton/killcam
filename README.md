@@ -1,6 +1,6 @@
 # Killcam
 
-**X-ray vision into a running debug build.** Killcam runs inside your Android app's
+**X-ray vision into a running debug build.** Killcam runs inside your Android or iOS app's
 debug build and shows what the app is doing, live, in a browser dashboard and in an
 in-app window: network traffic, logs, crashes, feature flags, storage, and a replay of
 the moments before something broke.
@@ -26,8 +26,9 @@ Built first for **Swag Pay**.
 | **Device** | App, device, runtime and app-provided info |
 | **Actions** | App-defined buttons ("Reset onboarding") plus a deep-link launcher |
 
-Android only for now. The dashboard and its [HTTP API](docs/API.md) don't depend on the
-platform, so an iOS agent could serve the same UI later.
+Killcam runs on Android and on iOS. The dashboard and its [HTTP API](docs/API.md) don't depend on the platform; the
+panels an iOS app has no counterpart for show a "not integrated" notice instead of an empty list (see
+[Add it to an iOS app](#add-it-to-an-ios-app)).
 
 ---
 
@@ -86,6 +87,61 @@ config under `sample/src/debug/res/xml`).
 
 That's enough for network, logs, crashes, replay, prefs, databases, files and device info.
 Screens, flags, MMKV instances, Remote Config and actions are opt-in, as described next.
+
+## Add it to an iOS app
+
+`killcam-core` is Kotlin Multiplatform, so the iOS agent is the same server, store and dashboard as Android's. It ships
+as a separate framework, `KillcamKit.xcframework`, which only the configurations that should carry Killcam link.
+
+**1. Build the framework.** `killcam-ios/scripts/package-xcframework.sh` writes
+`killcam-ios/build/dist/KillcamKit-<version>.xcframework.zip`: the framework, and `Killcam.swift`, the one file the app
+compiles.
+
+**2. Link it only in the debug and QA configurations.** Release and production configurations must not link it, so they
+stay free of Killcam. Swag Pay does this in `Killcam.xcconfig` (framework search path, `-framework KillcamKit`,
+`SWAG_KILLCAM=YES`, a `KILLCAM_<Configuration>` compilation condition and `NSLocalNetworkUsageDescription`), and
+`tools/check-killcam-free.sh` scans a built `.app` to prove the other configurations carry none of it.
+
+**3. Start it with one call.**
+
+```swift
+#if SWAG_KILLCAM
+Killcam.start()
+#endif
+```
+
+`Killcam.start()` serves the dashboard on `127.0.0.1:8090`, installs the shake or bubble trigger and records fatal
+crashes. Nothing else in the app changes.
+
+**4. Show the app's network calls.** `Killcam.swift` implements the app's network inspector hook (Swag Pay's
+`NetworkInspector`) and forwards each call to Killcam, which is how mocks, simulated network conditions, delays and
+breakpoints reach the app. A call that goes through neither the hook nor the app's client, such as a vendor SDK, can be
+listed by hand once it has finished:
+
+```swift
+KillcamIos.shared.recordCall(source: "upi-sdk", name: "doRegistration", request: params, response: rawAnswer,
+                             outcome: "Responded(status=S)", durationMs: 120, failed: false)
+```
+
+**5. Open the dashboard.**
+
+| From | How |
+|---|---|
+| **Laptop over USB** | `iproxy 8090 8090` (from `libimobiledevice`), then open <http://localhost:8090> |
+| **The phone itself** | Shake the phone, or tap the red bubble if you chose it from the Killcam menu |
+| **Laptop over Wi-Fi** | In the in-app window, turn on *Share over Wi-Fi*; open the URL shown and enter the 6-digit PIN |
+
+Shake is the default trigger on both platforms and there is no floating bubble until you pick it. The simulator has no
+accelerometer, so shake works on a device only; choose the bubble there.
+
+What iOS has and Android has not yet, or the reverse:
+- The Databases, MMKV and Remote Config panels show "not integrated": iOS has no SQLite binding in Killcam yet, and the
+  app has no MMKV or Remote Config source there.
+- Storage shows `UserDefaults` as one file under Prefs, and the app's sandbox folders under Files.
+- Logs show the app's `NSLog` lines and its own `os_log` subsystem; Killcam reads them with `OSLogStore`.
+- Request and response bodies decode as UTF-8 or Latin-1 only. Breakpoints and throttling apply to the request stage;
+  the response stage and Repeat are not on iOS yet.
+- Screenshots and taps use the app's window. Taps carry a position, never a target name.
 
 ## Open the dashboard
 
@@ -309,7 +365,7 @@ kc help                               # the short commands above; kc test runs e
 ./gradlew :sample:installDebug        # demo app on a device
 
 cd dashboard && npm run mock          # dashboard against a Node mock of the API
-cd dashboard && npm run build         # rebuilds killcam-core/src/main/resources/killcam-web
+cd dashboard && npm run build         # rebuilds killcam-core/src/commonMain/resources/killcam-web
 cd rozenite-plugin && npm run build   # Rozenite panel (needed before an app can load it)
 ```
 
@@ -318,7 +374,8 @@ no Node toolchain. Rebuild it after changing `dashboard/`.
 
 ## Known gaps (v1)
 
-- Android only. Jetpack DataStore files show up in Files but have no dedicated editor yet.
+- iOS has no Databases panel, MMKV or Remote Config yet, and shake works on a device only (the simulator has no
+  accelerometer). Jetpack DataStore files show up in Files but have no dedicated editor yet.
 - Compose tap targets are positions, not element names.
 - The in-app window is the dashboard in a WebView (with a small native bridge, see
   docs/API.md), so the phone and the laptop always show the same thing. It needs cleartext

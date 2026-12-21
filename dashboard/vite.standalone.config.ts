@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 /** The template the server fills with a session and writes into every bug bundle as replay.html. */
-const outDir = fileURLToPath(new URL('../killcam-core/src/main/resources/killcam-replay', import.meta.url));
+const outDir = fileURLToPath(new URL('../killcam-core/src/commonMain/resources/killcam-replay', import.meta.url));
 
 /**
  * Browsers refuse `<script type="module" src>` and `crossorigin` from file://, so the build is one HTML file:

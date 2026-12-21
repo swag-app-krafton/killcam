@@ -1,5 +1,7 @@
 package com.krafton.killcam.internal.ui
 
+import kotlinx.io.asSink
+import kotlinx.io.buffered
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -204,7 +206,7 @@ internal class KillcamActivity : Activity() {
                 val dir = File(cacheDir, "killcam-share").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
                 val file = File(dir, "killcam-${bundle.session.id}.zip")
-                file.outputStream().use { rt.core.sessions.export(bundle, rt.core.har(bundle), it) }
+                file.outputStream().asSink().buffered().use { rt.core.sessions.export(bundle, rt.core.har(bundle), it) }
                 FileProvider.getUriForFile(this, "$packageName.killcam.files", file)
             }
             runOnUiThread {

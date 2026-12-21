@@ -49,10 +49,10 @@ Every new item must respect these, or say which one it changes and why. The reas
    - `killcam-core/.../model/Models.kt` mirrors it field for field.
    - `docs/API.md` documents it.
    - All three change together.
-6. **The built dashboard is committed** into `killcam-core/src/main/resources/killcam-web/`, so Android builds need no Node toolchain. It must be rebuilt after any change under `dashboard/`.
+6. **The built dashboard is committed** into `killcam-core/src/commonMain/resources/killcam-web/`, so Android builds need no Node toolchain. It must be rebuilt after any change under `dashboard/`.
 7. **The design system is swagperf's, vendored.** It lives in `dashboard/src/design/`, from `~/Documents/perfetto-monitor/frontend/src/design`, and is recorded in `dashboard/design-system.lock`. Never edit it; wrap it in `dashboard/src/kit/`. Re-sync with `scripts/sync-design-system.sh`.
 8. **Never open an MMKV instance Killcam wasn't told about.** Opening an encrypted store without its key makes MMKV discard the file.
-9. **Android only for now.** The HTTP API doesn't depend on the platform, so an iOS agent could serve the same dashboard later.
+9. **Android and iOS share one core.** The HTTP API doesn't depend on the platform: `killcam-core` is Kotlin Multiplatform and the iOS agent (`killcam-ios/`) serves the same dashboard. A panel with no iOS source shows "not integrated" and gets a tracker row; it is never an empty list.
 10. **A Killcam build is never a performance run.** Killcam installs first in `Application.onCreate`, takes screenshots and polls logcat every second, so it skews startup, frames and CPU. That is swagperf's B-009.
 
 # What you own

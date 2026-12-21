@@ -1,27 +1,20 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
-    `java-library`
     `maven-publish`
 }
 
 // Pure JVM on purpose: the store, mock engine and server run unchanged in unit
 // tests and in the desktop demo server, so the dashboard can be exercised
 // without a phone. Everything Android-specific lives in :killcam.
-java {
-    toolchain { languageVersion.set(JavaLanguageVersion.of(17)) }
-    withSourcesJar()
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("maven") { from(components["java"]) }
-    }
-}
-
 kotlin {
     jvmToolchain(17)
     explicitApi()
+    jvm {
+        withSourcesJar()
+    }
+    iosArm64()
+    iosSimulatorArm64()
 }
 
 // KILLCAM_VERSION is generated from this build's version (gradle.properties' KILLCAM_VERSION, or the tag on JitPack),
@@ -46,18 +39,38 @@ val generateKillcamVersion by tasks.registering {
         )
     }
 }
-kotlin.sourceSets.named("main") { kotlin.srcDir(generateKillcamVersion) }
+kotlin.sourceSets.named("commonMain") { kotlin.srcDir(generateKillcamVersion) }
 
-dependencies {
-    api(libs.kotlinx.coroutines.core)
-    api(libs.kotlinx.serialization.json)
-    implementation(libs.ktor.server.cio)
-
-    testImplementation(kotlin("test"))
-    testImplementation(libs.junit)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.serialization.json)
+        }
+        commonMain.dependencies {
+            implementation(libs.ktor.server.cio)
+            implementation(libs.kotlinx.atomicfu)
+            implementation(libs.kotlinx.datetime)
+            api(libs.kotlinx.io.core) // Path is part of the public API
+        }
+        commonTest {
+            // The contract suite is shared with :killcam-ios, which runs it against the iOS agent.
+            kotlin.srcDir("src/contractSuite/kotlin")
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            // The CIO client runs on the JVM and on iOS, so one suite drives both servers.
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.cio)
+        }
+        jvmTest.dependencies {
+            implementation(libs.junit)
+        }
+    }
 }
 
-tasks.test {
+tasks.named<Test>("jvmTest") {
     useJUnit()
     systemProperty("killcam.buildVersion", project.version.toString()) // KillcamVersionTest compares the constant with it
 }
@@ -66,7 +79,12 @@ tasks.test {
 tasks.register<JavaExec>("demo") {
     group = "killcam"
     description = "Runs the Killcam server on the desktop with synthetic Swag Pay data."
-    classpath = sourceSets["test"].runtimeClasspath
+    classpath = files(kotlin.jvm().compilations["test"].runtimeDependencyFiles, kotlin.jvm().compilations["test"].output.allOutputs)
     mainClass.set("com.krafton.killcam.core.demo.DemoServerKt")
     standardInput = System.`in`
+}
+
+// The simulator the iOS tests run on is the machine's choice: ./gradlew -Pkillcam.iosSimulatorDevice=<UDID> :killcam-core:iosSimulatorArm64Test
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    providers.gradleProperty("killcam.iosSimulatorDevice").orNull?.let { device.set(it) }
 }

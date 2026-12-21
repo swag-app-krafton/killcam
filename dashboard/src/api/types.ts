@@ -32,7 +32,11 @@ export interface InfoSection {
   items: KeyValue[];
 }
 
+export type Platform = 'android' | 'ios';
+
 export interface AppInfo {
+  /** Which agent answers; words the USB step and the not-integrated text. */
+  platform: Platform;
   appName: string;
   packageName: string;
   versionName: string;
@@ -47,6 +51,7 @@ export interface AppInfo {
 }
 
 export interface KillcamStatus {
+  platform: Platform;
   capturePaused: boolean;
   wifiEnabled: boolean;
   /** e.g. "http://192.168.1.23:8090" when Wi-Fi sharing is on, else null. */
@@ -521,4 +526,20 @@ export interface LiveEvents {
 
 export interface ApiError {
   error: string;
+}
+
+// ---------------------------------------------- not-integrated, trigger -----
+
+/** What a panel's routes answer when this build has no source for it: shown as a warning with the TODO. */
+export interface NotIntegratedBody {
+  status: 'not_integrated';
+  /** `prefs`, `db`, `files`, `mmkv` or `remote-config`. */
+  panel: string;
+  todo: string;
+}
+
+export type Trigger = 'shake' | 'bubble';
+
+export interface TriggerSetting {
+  trigger: Trigger;
 }

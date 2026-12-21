@@ -17,6 +17,7 @@ dependencyResolutionManagement {
 rootProject.name = "killcam"
 
 include(":killcam-core")
+include(":killcam-ios")
 include(":killcam")
 include(":killcam-no-op")
 include(":sample")
