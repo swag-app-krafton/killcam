@@ -17,7 +17,7 @@ class NavigationStackTest {
     private fun labels(store: KillcamStore) = store.timeline().filter { it.type == TimelineType.Navigation }.map { it.label }
 
     @Test
-    fun recordsStartPushPopReplaceAndReset() {
+    fun recordsStartPushPopReplaceAndReset() { // SPEC-SWAGPAYAPP-0165/AC-2
         val store = KillcamStore("s", StoreLimits())
         val home = entry("0", "/tabs")
         val settings = entry("1", "/pay/settings", "react-native")
@@ -35,7 +35,7 @@ class NavigationStackTest {
     }
 
     @Test
-    fun aRepeatOfTheSameStackIsDropped() {
+    fun aRepeatOfTheSameStackIsDropped() { // SPEC-SWAGPAYAPP-0165/AC-1
         val store = KillcamStore("s", StoreLimits())
         val stack = listOf(entry("0", "/tabs"), entry("1", "/pay/settings", "react-native"))
         store.navigationStack(stack)
@@ -44,7 +44,7 @@ class NavigationStackTest {
     }
 
     @Test
-    fun theEventCarriesTheWholeStackAsJson() {
+    fun theEventCarriesTheWholeStackAsJson() { // SPEC-SWAGPAYAPP-0165/AC-1
         val store = KillcamStore("s", StoreLimits())
         val event = store.navigationStack(listOf(entry("0", "/tabs"), NavStackEntry("1", "/pay/settings", "react-native", "sheet", params = mapOf("from" to "home"))))!!
         val json = event.data["stack"]!!.jsonPrimitive.content

@@ -87,6 +87,7 @@ class AppApiTest {
 
     @Test
     fun theNavigationStackIsOneTimelineEventPerChange() = runTest {
+        // SPEC-SWAGPAYAPP-0165/AC-1, AC-2
         withAgent { json, _, _ ->
             val home = KillcamIosStackEntry("0", "/home", "compose", "page", null, "home", emptyMap())
             val feed = KillcamIosStackEntry("1", "/community/feed", "react-native", "page", null, null, mapOf("tab" to "live"))
