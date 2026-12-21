@@ -147,7 +147,7 @@ swagperf (`~/Documents/perfetto-monitor/docs/TRACKER.md`) owns these items about
 | F-020 | Camera metrics: first frame per open, per-frame decode, QR resolve, and RAM usage while the camera is open | F-019 | New in the camera plan. The same number as Killcam F-020, but a different item. Parked on 2026-09-25. |
 | F-021 | Camera cycle test: RAM usage over N open and close cycles in one process, a "possible leak" signal, and a sustained-scan mode | F-020 | New in the camera plan. Parked on 2026-09-25. |
 | F-022 | Heap-dump runs that confirm a camera leak, in a profileable release build; never timed or judged | F-020, T-007 | New in the camera plan. On 2026-09-25 the user asked for a profileable variant of the release build (swagperf's Q-D). Parked on 2026-09-25. |
-| F-023 | Stack viewer: the app's navigation stack, Compose and React Native, in 3D with a peek and a history; `navigation` timeline events (Android and iOS) | | `done` in 0.3.0 on 2026-12-21. Tried on an emulator and the simulator, not on a phone. Params are shown unmasked. |
+| F-023 | Stack viewer: the app's navigation stack, Compose and React Native, in 3D with a peek and a history; `navigation` timeline events (Android and iOS) | | `done` in 0.3.1 on 2026-12-21. Tried on an emulator and the simulator, not on a phone. Params are shown unmasked. |
 
 ## Archive
 

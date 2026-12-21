@@ -1447,7 +1447,7 @@ The branch's first commits (`da88e16`, `10bed46`, `1822bcc`, `ad624f0`, `0a5ea3e
 
 ## 36. Stack viewer
 
-- **Status:** ✅ 0.3.0 (Android and iOS; tried on an emulator and the simulator, not on a phone)
+- **Status:** ✅ 0.3.1 (Android and iOS; tried on an emulator and the simulator, not on a phone)
 - **What it gives you:** the app's current navigation stack, Compose and React Native screens together or per runtime, now and at every push, pop and replace. Read-only.
 - **How it works:**
   - **Reporting.** The app calls `Killcam.navigationStack(entries)` (iOS: `KillcamIos.navigationStack`) with the whole stack, bottom first, on every change. Each entry is a `KillcamStackEntry`: id, path, renderer (`compose` or `react-native`), presentation (`page` or `sheet`), title, tab and params. A repeat of the same stack is dropped. The top entry also becomes the current screen. The no-op artifact has the same call and does nothing.
