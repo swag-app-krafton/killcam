@@ -18,6 +18,7 @@ import com.krafton.killcam.core.model.LogKind
 import com.krafton.killcam.core.model.LogLevel
 import com.krafton.killcam.core.model.Endpoint
 import com.krafton.killcam.core.model.MockRule
+import com.krafton.killcam.core.model.NavStackEntry
 import com.krafton.killcam.core.model.NetworkConditions
 import com.krafton.killcam.core.model.PausedCall
 import com.krafton.killcam.core.model.NetworkCall
@@ -28,6 +29,7 @@ import com.krafton.killcam.core.stackTraceText
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import com.krafton.killcam.core.util.SyncList
 import com.krafton.killcam.core.util.currentThreadName
 import com.krafton.killcam.core.util.simpleName
@@ -439,6 +441,47 @@ public class KillcamStore(
     }
 
     public fun timeline(): List<TimelineEvent> = synchronized(lock) { timeline.toList() }
+
+    // -------------------------------------------------------- navigation ----
+
+    /** The navigation stack the host app last reported, bottom first; empty until it reports one. */
+    @Volatile public var navigationStack: List<NavStackEntry> = emptyList()
+        private set
+
+    /**
+     * Records the app's navigation stack, bottom first. A change is one timeline event of type navigation: the label says
+     * what happened ("push /pay/settings", "pop to /pay/home", "replace ...", "reset"), and `data.stack` holds the whole
+     * stack as JSON, so a replay or a bug bundle shows the stack at any moment. A repeat of the same stack is dropped.
+     */
+    public fun navigationStack(entries: List<NavStackEntry>): TimelineEvent? {
+        val before = navigationStack
+        if (before == entries) return null
+        navigationStack = entries
+        val label = navigationLabel(before, entries)
+        val stack = KillcamJson.encodeToString(ListSerializer(NavStackEntry.serializer()), entries)
+        return timeline(
+            TimelineType.Navigation,
+            label,
+            buildJsonObject {
+                put("depth", entries.size)
+                put("top", entries.lastOrNull()?.path ?: "")
+                put("renderer", entries.lastOrNull()?.renderer ?: "")
+                put("stack", stack)
+            },
+        )
+    }
+
+    private fun navigationLabel(before: List<NavStackEntry>, after: List<NavStackEntry>): String {
+        val top = after.lastOrNull()?.path ?: "(empty)"
+        val common = before.zip(after).takeWhile { (a, b) -> a.id == b.id }.size
+        return when {
+            before.isEmpty() -> "start $top"
+            after.size > before.size && common == before.size -> "push $top"
+            after.size < before.size && common == after.size -> "pop to $top"
+            after.size == before.size && common == after.size - 1 -> "replace with $top"
+            else -> "reset to $top"
+        }
+    }
 
     // ------------------------------------------------------------ clear ----
 

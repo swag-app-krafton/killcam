@@ -21,6 +21,17 @@ enum Killcam {
         KillcamIos.shared.redactHeaders(names: Array(IosNetworkInspection.shared.credentialHeaders))
         IosNetworkInspection.shared.install(inspector: NetworkBridge())
         LogBridge.shared.start()
+        // The Stack viewer: the app's root stack, reported whole on every change. Read-only.
+        IosNavigationStack.shared.observe { entries in
+            KillcamIos.shared.navigationStack(
+                entries: entries.map {
+                    KillcamIosStackEntry(
+                        id: $0.id, path: $0.path, renderer: $0.renderer, presentation: $0.presentation,
+                        title: $0.title, tab: $0.tab, params: $0.params
+                    )
+                }
+            )
+        }
     }
 
     /// The dashboard's address on the phone, for the Wi-Fi sharing screen and the logs.

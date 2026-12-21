@@ -98,6 +98,7 @@ Another session was rebuilding `dashboard/` while this was written (F-001), so d
 33. [Desktop demo and mock server](#33-desktop-demo-and-mock-server)
 34. [Swag Pay integration](#34-swag-pay-integration)
 35. [Build, commands and bundling](#35-build-commands-and-bundling)
+36. [Stack viewer](#36-stack-viewer)
 
 **Reference**
 - [Reference](#reference): memory budgets, threads, files on the phone, tests
@@ -1443,3 +1444,13 @@ See T-004.
 | `ac1b09f` | `feature/network-fault-injection`, merged into `main` | 2026-09-24 17:08 | F-002's dashboard on the design system: the conditions card, failure rules, the Endpoints page, Repeat, the breakpoint bar; `types.ts`, the mock server, a rebuilt bundle |
 
 The branch's first commits (`da88e16`, `10bed46`, `1822bcc`, `ad624f0`, `0a5ea3e`) were replaced when it was rebased onto `44ec8e0` at about 17:00; `da88e16`, a snapshot of the shell, was dropped because `44ec8e0` commits it.
+
+## 36. Stack viewer
+
+- **Status:** ✅ 0.3.0 (Android and iOS; tried on an emulator and the simulator, not on a phone)
+- **What it gives you:** the app's current navigation stack, Compose and React Native screens together or per runtime, now and at every push, pop and replace. Read-only.
+- **How it works:**
+  - **Reporting.** The app calls `Killcam.navigationStack(entries)` (iOS: `KillcamIos.navigationStack`) with the whole stack, bottom first, on every change. Each entry is a `KillcamStackEntry`: id, path, renderer (`compose` or `react-native`), presentation (`page` or `sheet`), title, tab and params. A repeat of the same stack is dropped. The top entry also becomes the current screen. The no-op artifact has the same call and does nothing.
+  - **Timeline.** One `navigation` event per change, labelled `start`, `push`, `pop to`, `replace with` or `reset to` plus the path. `data.stack` holds the whole stack as a JSON string. Replay lists the events, and bug bundles keep them in `session.json`.
+  - **Stack page.** Cards are drawn in 3D, with sheets dashed. Combined, Compose and React Native modes, with a count each, and a Flat toggle. Hovering or clicking a card peeks at it: path, renderer, presentation, tab, id, the last frame captured on that path before the next change, and its params. History lists every change; clicking one shows the stack as it was, and "Back to latest" follows live again. Params are shown unmasked.
+- **Limits:** the app decides what a path and params are; Killcam masks nothing in them.

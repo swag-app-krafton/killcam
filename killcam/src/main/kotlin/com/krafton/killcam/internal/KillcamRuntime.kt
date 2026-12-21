@@ -139,6 +139,16 @@ internal class KillcamRuntime(
         recordScreen(name, properties)
     }
 
+    fun onNavigationStack(entries: List<com.krafton.killcam.KillcamStackEntry>) {
+        appReportsScreens = true
+        core.store.navigationStack(
+            entries.map {
+                com.krafton.killcam.core.model.NavStackEntry(it.id, it.path, it.renderer, it.presentation, it.title, it.tab, it.params)
+            },
+        )
+        entries.lastOrNull()?.let { recordScreen(it.path) }
+    }
+
     fun recordScreen(name: String, properties: Map<String, Any?> = emptyMap()) {
         if (name == core.store.currentScreen) return
         core.store.timeline(TimelineType.Screen, name, properties.toJsonObject())

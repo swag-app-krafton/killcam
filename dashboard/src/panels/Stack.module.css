@@ -1,0 +1,54 @@
+/* Stack: the app's navigation stack as 3D cards with a peek and a history. Tokens only. */
+.wrap { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.mode { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--s1); color: var(--tx2); border: 0; border-right: 1px solid var(--line); font: inherit; cursor: pointer; }
+.mode:last-child { border-right: 0; }
+.mode[data-on='true'] { background: var(--s3); color: var(--tx); }
+.count { font-size: 11px; color: var(--tx3); border: 1px solid var(--line2); border-radius: 10px; padding: 0 6px; }
+.flat { color: var(--tx2); display: inline-flex; align-items: center; gap: 6px; }
+.when { color: var(--tx3); font-size: 12px; }
+.when[data-live='true'] { color: var(--pass); }
+.back { background: var(--s2); color: var(--tx); border: 1px solid var(--line2); border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; }
+
+.body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 20px; align-items: start; }
+@container (max-width: 760px) { .body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .body { grid-template-columns: minmax(0, 1fr); } }
+
+.scene { perspective: 1500px; perspective-origin: 50% 30%; background: var(--s1); border: 1px solid var(--line); border-radius: 4px; min-height: 500px; display: flex; justify-content: center; padding: 28px 12px 48px; overflow: hidden; }
+.stage { position: relative; width: 520px; max-width: 100%; transform-style: preserve-3d; transform: rotateX(58deg) rotateZ(-32deg) translate(-50px, -30px); margin-top: 40px; }
+.card { position: absolute; left: 0; right: 0; bottom: 0; height: 88px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 0 14px; text-align: left; color: var(--tx); background: var(--s2); border: 1px solid var(--line2); border-left: 4px solid var(--c1); border-radius: 4px; font: inherit; cursor: pointer; transform: translateZ(var(--z)); transition: transform 160ms ease, border-color 160ms ease, background 160ms ease; box-shadow: 0 14px 22px rgba(0, 0, 0, 0.45); }
+.card[data-runtime='react-native'] { border-left-color: var(--c3); }
+.card[data-top='true'] { border-color: var(--accent); background: var(--s3); }
+.card[data-sheet='true'] { margin: 0 44px; height: 68px; border-style: dashed; }
+.card[data-peek='true'] { transform: translateZ(calc(var(--z) + 34px)) translateX(26px); border-color: var(--focus); background: var(--s3); z-index: 2; }
+.card:hover { transform: translateZ(calc(var(--z) + 34px)) translateX(26px); }
+.chip { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; color: var(--on-st); background: var(--c1); }
+.card[data-runtime='react-native'] .chip { background: var(--c3); }
+.path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { font-size: 11px; color: var(--tx3); white-space: nowrap; }
+.none { color: var(--tx3); align-self: center; }
+
+/* Flat: the same cards as a plain list, for reading. */
+.scene[data-flat='true'] { perspective: none; }
+.scene[data-flat='true'] .stage { transform: none; height: auto !important; display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 0; width: 100%; max-width: 560px; }
+.scene[data-flat='true'] .card { position: static; transform: none; box-shadow: none; }
+.scene[data-flat='true'] .card[data-peek='true'], .scene[data-flat='true'] .card:hover { transform: none; }
+.scene[data-flat='true'] .card[data-sheet='true'] { margin: 0 24px; }
+
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.peek, .history { background: var(--s1); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; min-width: 0; }
+.h { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tx3); }
+.peekPath { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.peekMeta { margin: 4px 0 8px; color: var(--tx3); font-size: 12px; }
+.shot { display: block; max-width: 160px; width: 100%; border: 1px solid var(--line2); border-radius: 4px; margin: 6px 0 10px; }
+.params { margin: 0; display: grid; gap: 6px; }
+.params div { display: grid; grid-template-columns: minmax(70px, auto) 1fr; gap: 10px; }
+.params dt { color: var(--tx3); font-size: 12px; }
+.params dd { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
+.list { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; display: grid; gap: 2px; }
+.item { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; text-align: left; padding: 5px 8px; background: transparent; color: var(--tx2); border: 0; border-radius: 3px; font: inherit; font-size: 12px; cursor: pointer; }
+.item:hover { background: var(--s2); }
+.item[data-on='true'] { background: var(--s3); color: var(--tx); }
+.time { color: var(--tx3); font-variant-numeric: tabular-nums; }
+.depth { color: var(--tx3); }

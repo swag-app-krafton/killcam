@@ -3,6 +3,7 @@ import { createStore, useStore } from './store';
 
 export const PANELS = [
   'replay',
+  'stack',
   'network',
   'logs',
   'crashes',
