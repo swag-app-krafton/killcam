@@ -18,6 +18,7 @@ import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
+import platform.UIKit.NSLayoutConstraint
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleDefault
@@ -26,13 +27,13 @@ import platform.UIKit.UIAlertControllerStyleAlert
 import platform.UIKit.UIApplication
 import platform.UIKit.UIColor
 import platform.UIKit.UIPasteboard
+import platform.UIKit.UISceneActivationStateForegroundActive
+import platform.UIKit.UIScrollViewContentInsetAdjustmentBehavior
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowLevelAlert
 import platform.UIKit.UIWindowScene
-import platform.UIKit.UISceneActivationStateForegroundActive
-import platform.UIKit.UIViewAutoresizingFlexibleHeight
-import platform.UIKit.UIViewAutoresizingFlexibleWidth
+import platform.UIKit.systemBackgroundColor
 import platform.WebKit.WKNavigationAction
 import platform.WebKit.WKNavigationActionPolicy
 import platform.WebKit.WKNavigationDelegateProtocol
@@ -98,10 +99,24 @@ internal class IosInspectorWindow(private val core: KillcamCore, private val con
         )
         val controller = UIViewController(nibName = null, bundle = null)
         val view = controller.view
+        // The web view stays inside the safe area, so the dashboard header (and its close button) never sits under the
+        // notch, the status bar or the home indicator. The view behind it shows through those areas; setChrome recolours it
+        // to the dashboard's own background.
+        view.backgroundColor = UIColor.systemBackgroundColor
         val page = WKWebView(frame = view.bounds, configuration = config)
-        page.autoresizingMask = UIViewAutoresizingFlexibleWidth or UIViewAutoresizingFlexibleHeight
         page.navigationDelegate = navigation
+        page.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentBehavior.UIScrollViewContentInsetAdjustmentNever
+        page.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(page)
+        val guide = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activateConstraints(
+            listOf(
+                page.topAnchor.constraintEqualToAnchor(guide.topAnchor),
+                page.bottomAnchor.constraintEqualToAnchor(guide.bottomAnchor),
+                page.leadingAnchor.constraintEqualToAnchor(guide.leadingAnchor),
+                page.trailingAnchor.constraintEqualToAnchor(guide.trailingAnchor),
+            ),
+        )
         val fresh = UIWindow(windowScene = scene)
         fresh.windowLevel = UIWindowLevelAlert + 1
         fresh.rootViewController = controller
