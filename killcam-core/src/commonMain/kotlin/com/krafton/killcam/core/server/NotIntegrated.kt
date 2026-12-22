@@ -9,6 +9,7 @@ internal enum class Panel(val id: String, val label: String, val iosCounterpart:
     Files("files", "Files", "the app's sandbox folders"),
     Mmkv("mmkv", "MMKV", "MMKV stores"),
     RemoteConfig("remote-config", "Remote Config", "Firebase Remote Config"),
+    ViewTree("viewtree", "View tree", "the key window's views"),
 }
 
 internal class NotIntegratedException(val panel: Panel) : Exception("${panel.id} is not integrated") {
