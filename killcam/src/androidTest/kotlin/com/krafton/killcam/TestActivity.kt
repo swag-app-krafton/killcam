@@ -1,6 +1,6 @@
 package com.krafton.killcam
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 
-/** An empty window for the reader to read. */
-class TestActivity : Activity()
+/** An empty window for the reader to read; a ComponentActivity so a ComposeView finds its lifecycle owner. */
+class TestActivity : ComponentActivity()

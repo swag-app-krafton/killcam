@@ -3,7 +3,11 @@ package com.krafton.killcam
 import android.os.Handler
 import android.os.Looper
 import android.widget.LinearLayout
-import androidx.compose.ui.platform.AndroidComposeView
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.facebook.react.views.view.ReactViewGroup
@@ -33,12 +37,21 @@ class ViewTreeReaderTest {
             activity = a
             val column = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
             column.addView(ReactViewGroup(a), LinearLayout.LayoutParams(300, 200))
-            column.addView(AndroidComposeView(a), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 300))
+            val compose = ComposeView(a).apply {
+                setContent { BasicText("Pay now", Modifier.clickable { }) }
+            }
+            column.addView(compose, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 300))
             a.setContentView(column)
         }
 
-        val snapshot = runBlocking { AndroidViewTree({ activity }, Handler(Looper.getMainLooper())).read() }
-        val nodes = flatten(ViewTreeBuilder.build(assertNotNull(snapshot)).root)
+        // Compose composes on the next frame: read until the text shows up.
+        var nodes: List<ViewNode> = emptyList()
+        val deadline = System.currentTimeMillis() + 5_000
+        do {
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            val snapshot = runBlocking { AndroidViewTree({ activity }, Handler(Looper.getMainLooper())).read() }
+            nodes = flatten(ViewTreeBuilder.build(assertNotNull(snapshot)).root)
+        } while (nodes.none { it.text == "Pay now" } && System.currentTimeMillis() < deadline)
 
         val reactNative = nodes.firstOrNull { it.runtime == "react-native" }
         assertNotNull(reactNative, "a react-native node")

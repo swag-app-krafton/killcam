@@ -9,3 +9,4 @@
 -dontwarn com.google.android.gms.tasks.**
 -dontwarn com.tencent.mmkv.**
 -dontwarn okhttp3.**
+-dontwarn androidx.compose.**

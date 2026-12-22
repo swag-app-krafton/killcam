@@ -1,15 +1,12 @@
 package com.krafton.killcam.internal
 
 import android.app.Activity
-import android.graphics.Rect
 import android.os.Handler
 import android.text.InputType
 import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.accessibility.AccessibilityNodeInfo
-import android.view.accessibility.AccessibilityNodeProvider
 import android.widget.TextView
 import com.krafton.killcam.core.model.RawViewNode
 import com.krafton.killcam.core.model.RawViewSnapshot
@@ -21,7 +18,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * Reads the foreground activity's window for the view tree: the view hierarchy and, inside a Compose view, Compose's
- * accessibility semantics (the public API, no reflection on Compose). It runs on the main thread, only when asked,
+ * semantics tree (its public API, no reflection). It runs on the main thread, only when asked,
  * and only reads: nothing here clicks, types or scrolls. A FLAG_SECURE window is reported secure with no nodes, and a
  * password field's text is never taken.
  */
@@ -53,14 +50,17 @@ internal class AndroidViewTree(
     private class Walker(private val originX: Int, private val originY: Int) {
         private var count = 0
 
+        /** Spends one node of the budget; false once it is used up. */
+        private fun take(): Boolean = count < MAX_NODES && ++count > 0
+
         fun view(v: View, depth: Int): RawViewNode? {
-            if (v.visibility != View.VISIBLE || count >= MAX_NODES || depth > MAX_DEPTH) return null
-            count++
+            if (v.visibility != View.VISIBLE || depth > MAX_DEPTH || !take()) return null
             val loc = IntArray(2).also { v.getLocationInWindow(it) }
             val children = ArrayList<RawViewNode>()
-            if (v.javaClass.name.startsWith(COMPOSE_VIEW)) {
-                semantics(v)?.let { children += it }
-            } else if (v is ViewGroup) {
+            // A Compose host view contributes its semantics tree, found by its public interface (R8 renames the class).
+            // Its child views, if any (interop), are walked as well.
+            ComposeSemantics.read(v, ::take)?.let { children += it }
+            if (v is ViewGroup) {
                 for (i in 0 until v.childCount) view(v.getChildAt(i), depth + 1)?.let { children += it }
             }
             val password = v is TextView && (v.transformationMethod is PasswordTransformationMethod || isPasswordInput(v.inputType))
@@ -73,52 +73,6 @@ internal class AndroidViewTree(
                 password = password,
                 children = children,
             )
-        }
-
-        /** The semantics tree of a Compose view, from its accessibility node provider. Null when it offers none. */
-        private fun semantics(v: View): RawViewNode? {
-            val provider = v.accessibilityNodeProvider ?: return null
-            val root = provider.createAccessibilityNodeInfo(View.NO_ID) ?: return null
-            return try {
-                node(provider, root, depth = 0)
-            } finally {
-                recycle(root)
-            }
-        }
-
-        private fun node(provider: AccessibilityNodeProvider, info: AccessibilityNodeInfo, depth: Int): RawViewNode? {
-            if (count >= MAX_NODES || depth > MAX_DEPTH) return null
-            count++
-            val rect = Rect().also { info.getBoundsInScreen(it) }
-            val children = ArrayList<RawViewNode>()
-            // A provider's nodes are not sealed, so getChild() refuses them: read each child's id and ask the provider.
-            for (i in 0 until info.childCount) {
-                val virtualId = childVirtualId(info, i) ?: continue
-                val child = provider.createAccessibilityNodeInfo(virtualId) ?: continue
-                try {
-                    node(provider, child, depth + 1)?.let { children += it }
-                } finally {
-                    recycle(child)
-                }
-            }
-            return RawViewNode(
-                cls = info.className?.toString() ?: "semantics",
-                text = info.text?.toString() ?: info.contentDescription?.toString(),
-                id = info.viewIdResourceName,
-                clickable = info.isClickable,
-                bounds = ViewBounds(rect.left - originX, rect.top - originY, rect.right - originX, rect.bottom - originY),
-                semantics = true,
-                password = info.isPassword,
-                children = children,
-            )
-        }
-
-        /** The virtual id of [info]'s [index]th child; null when this Android does not give the id. */
-        private fun childVirtualId(info: AccessibilityNodeInfo, index: Int): Int? = try {
-            val packed = GET_CHILD_ID.invoke(info, index) as Long
-            (packed shr VIRTUAL_ID_SHIFT).toInt()
-        } catch (_: Throwable) {
-            null
         }
 
         private fun idOf(v: View): String? {
@@ -139,18 +93,9 @@ internal class AndroidViewTree(
                 else -> false
             }
         }
-
-        @Suppress("DEPRECATION")
-        private fun recycle(info: AccessibilityNodeInfo) {
-            // A no-op from API 33; before that the framework pools these.
-            runCatching { info.recycle() }
-        }
     }
 
     private companion object {
-        const val COMPOSE_VIEW = "androidx.compose.ui.platform.AndroidComposeView"
-        const val VIRTUAL_ID_SHIFT = 32
-        val GET_CHILD_ID: java.lang.reflect.Method by lazy { AccessibilityNodeInfo::class.java.getMethod("getChildId", Int::class.javaPrimitiveType) }
         const val MAX_NODES = 5000
         const val MAX_DEPTH = 80
     }

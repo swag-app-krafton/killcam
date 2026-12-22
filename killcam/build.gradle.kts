@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose) // only for the device test, which hosts real Compose; the library has no composables
     `maven-publish`
 }
 
@@ -42,6 +43,8 @@ dependencies {
     compileOnly(libs.ktor.client.core) // the app's own Ktor (PT-D2), only to register the engine below
     compileOnly(libs.ktor.client.okhttp)
     compileOnly(libs.mmkv)
+    compileOnly(libs.androidx.compose.runtime) // the Compose compiler plugin needs it on every source set
+    compileOnly(libs.androidx.compose.ui) // optional: the view tree reads Compose's semantics when the app has it
     compileOnly(libs.firebase.config)
 
     testImplementation(kotlin("test"))
@@ -53,6 +56,8 @@ dependencies {
     androidTestImplementation(kotlin("test"))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.activity.compose)
+    androidTestImplementation(libs.androidx.compose.foundation)
 }
 
 publishing {
