@@ -198,6 +198,7 @@ public enum class TimelineType {
     @SerialName("screenshot") Screenshot,
     @SerialName("mark") Mark,
     @SerialName("custom") Custom,
+    @SerialName("navigation") Navigation,
 }
 
 @Serializable
@@ -741,3 +742,20 @@ public enum class Trigger {
 /** How a tester opens Killcam on the device. */
 @Serializable
 public data class TriggerSetting(val trigger: Trigger)
+
+
+/**
+ * One screen on the app's navigation stack, as the host app reports it (the stack viewer). [renderer] is the runtime that
+ * draws it ("compose" or "react-native"; any other word is shown as it is); [presentation] is "page" or "sheet". [params]
+ * are shown as they are: nothing here is masked.
+ */
+@Serializable
+public data class NavStackEntry(
+    val id: String,
+    val path: String,
+    val renderer: String,
+    val presentation: String = "page",
+    val title: String? = null,
+    val tab: String? = null,
+    val params: Map<String, String> = emptyMap(),
+)

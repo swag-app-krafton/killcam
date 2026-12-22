@@ -1,0 +1,1 @@
+import{B as e,Dt as t,Nt as n}from"./format-DyyknwuO.js";var r=t(),i={prefs:`Preferences`,db:`Databases`,files:`Files`,mmkv:`MMKV`,"remote-config":`Remote Config`};function a(e){return i[e]??e}function o({error:t}){return n(t)?(0,r.jsx)(e,{tone:`warn`,title:`${a(t.panel)} is not integrated`,children:t.todo}):null}export{o as t};

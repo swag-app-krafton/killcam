@@ -12,6 +12,7 @@ import com.krafton.killcam.core.model.FlagType
 import com.krafton.killcam.core.model.LogKind
 import com.krafton.killcam.core.model.LogLevel
 import com.krafton.killcam.core.model.MatchType
+import com.krafton.killcam.core.model.NavStackEntry
 import com.krafton.killcam.core.model.TimelineType
 import com.krafton.killcam.core.net.SdkCalls
 import com.krafton.killcam.core.platform.ActionRegistry
@@ -35,6 +36,17 @@ private val DEFAULT_REDACTED = setOf("authorization", "proxy-authorization", "co
 
 /** How loud a log line is; the dashboard's Logs panel filters by it. */
 public enum class KillcamIosLevel { Verbose, Debug, Info, Warn, Error }
+
+/** One screen of the app's navigation stack, as the Stack viewer shows it (the iOS twin of Android's `KillcamStackEntry`). */
+public class KillcamIosStackEntry(
+    public val id: String,
+    public val path: String,
+    public val renderer: String,
+    public val presentation: String,
+    public val title: String?,
+    public val tab: String?,
+    public val params: Map<String, String>,
+)
 
 /**
  * Killcam on iOS. [start] builds the core with an iOS platform and serves the dashboard on 127.0.0.1:8090 (the next
@@ -193,6 +205,18 @@ public object KillcamIos {
             platform.darwin.dispatch_time(platform.darwin.DISPATCH_TIME_NOW, 400_000_000L),
             platform.darwin.dispatch_get_main_queue(),
         ) { capture.capture("screen") }
+    }
+
+    /**
+     * The app's whole navigation stack, bottom first, reported on every change (a repeat of the same stack is dropped).
+     * Feeds the Stack tab and the replay, and the top entry becomes the current screen.
+     */
+    public fun navigationStack(entries: List<KillcamIosStackEntry>) {
+        val core = core ?: return
+        core.store.navigationStack(
+            entries.map { NavStackEntry(it.id, it.path, it.renderer, it.presentation, it.title, it.tab, it.params) },
+        )
+        entries.lastOrNull()?.let { screen(it.path, emptyMap()) }
     }
 
     /** A custom replay marker, such as "deeplink: swag://pay". */

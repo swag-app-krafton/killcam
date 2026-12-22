@@ -64,6 +64,9 @@ public object Killcam {
     @JvmStatic @JvmOverloads @Suppress("UNUSED_PARAMETER")
     public fun screen(name: String, properties: Map<String, Any?> = emptyMap()): Unit = Unit
 
+    @JvmStatic @Suppress("UNUSED_PARAMETER")
+    public fun navigationStack(entries: List<KillcamStackEntry>): Unit = Unit
+
     @JvmStatic @JvmOverloads @Suppress("UNUSED_PARAMETER")
     public fun timeline(label: String, properties: Map<String, Any?> = emptyMap()): Unit = Unit
 

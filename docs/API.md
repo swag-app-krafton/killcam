@@ -74,7 +74,7 @@ than the last 300, or for a one-shot body when no edited body is given.
 ### Timeline, screenshots, sessions (Killcam replay)
 | Method | Path | Body | Returns |
 |---|---|---|---|
-| GET | `/api/timeline` | | `TimelineEvent[]`, oldest first |
+| GET | `/api/timeline` | | `TimelineEvent[]`, oldest first. A `navigation` event carries the app's whole navigation stack in `data.stack` (a JSON string of `NavStackEntry[]`, bottom first), plus `data.depth`, `data.top` and `data.renderer` |
 | POST | `/api/timeline/mark` | `{ label }` | `TimelineEvent` |
 | POST | `/api/screenshot` | | `TimelineEvent` or `204` if nothing could be captured |
 | GET | `/api/sessions` | | `SessionSummary[]`, live session first, then saved newest first |

@@ -86,6 +86,23 @@ class AppApiTest {
     }
 
     @Test
+    fun theNavigationStackIsOneTimelineEventPerChange() = runTest {
+        // SPEC-SWAGPAYAPP-0165/AC-1, AC-2
+        withAgent { json, _, _ ->
+            val home = KillcamIosStackEntry("0", "/home", "compose", "page", null, "home", emptyMap())
+            val feed = KillcamIosStackEntry("1", "/community/feed", "react-native", "page", null, null, mapOf("tab" to "live"))
+            KillcamIos.navigationStack(listOf(home))
+            KillcamIos.navigationStack(listOf(home, feed))
+            KillcamIos.navigationStack(listOf(home, feed)) // a repeat is dropped
+            val nav = json("/api/timeline").jsonArray.map { it.jsonObject }.filter { it["type"]!!.jsonPrimitive.content == "navigation" }
+            assertEquals(listOf("start /home", "push /community/feed"), nav.map { it["label"]!!.jsonPrimitive.content })
+            val data = nav.last()["data"]!!.jsonObject
+            assertEquals("react-native", data["renderer"]!!.jsonPrimitive.content)
+            assertTrue(data["stack"]!!.jsonPrimitive.content.contains("\"tab\":\"live\""))
+        }
+    }
+
+    @Test
     fun flagsActionsAndInfoRegisteredBeforeStartAreThere() = runTest {
         // SPEC-SWAGPAYAPP-0160/AC-2
         var ran = false

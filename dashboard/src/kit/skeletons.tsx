@@ -1170,10 +1170,23 @@ export function StackTraceSkeleton() {
   );
 }
 
+export function StackSkeleton() {
+  return (
+    <Skeleton label="the stack">
+      <Stack gap={10}>
+        {[100, 88, 76, 64].map((w) => (
+          <Bone key={w} w={`${w}%`} h={56} />
+        ))}
+      </Stack>
+    </Skeleton>
+  );
+}
+
 // ------------------------------------------------------------ By route --
 
 const BY_PANEL: Record<Panel, () => ReactNode> = {
   replay: () => <ReplaySkeleton />,
+  stack: () => <StackSkeleton />,
   network: () => <NetworkSkeleton />,
   logs: () => <LogsSkeleton />,
   crashes: () => <CrashesSkeleton />,

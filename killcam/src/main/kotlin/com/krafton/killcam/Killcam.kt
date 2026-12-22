@@ -183,6 +183,17 @@ public object Killcam {
         runtime?.onScreen(name, properties)
     }
 
+    /**
+     * The app's whole navigation stack, bottom first, whenever it changes. Killcam draws it in the dashboard's Stack
+     * panel (Compose and React Native screens together, or per runtime) and records every push, pop and replace on the
+     * replay timeline, so a bug bundle shows how the tester got to the screen. It also reports the top entry's path as the
+     * current screen. Parameters are shown unmasked.
+     */
+    @JvmStatic
+    public fun navigationStack(entries: List<KillcamStackEntry>) {
+        runtime?.onNavigationStack(entries)
+    }
+
     /** A custom replay marker, e.g. "deeplink: swag://pay" or "biometric prompt shown". */
     @JvmStatic
     @JvmOverloads

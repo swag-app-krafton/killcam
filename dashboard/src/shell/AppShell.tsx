@@ -24,6 +24,7 @@ const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, n
 
 const PAGES: Record<Panel, ComponentType> = {
   replay: page(() => import('../panels/ReplayPanel'), 'ReplayPanel'),
+  stack: page(() => import('../panels/StackPanel'), 'StackPanel'),
   network: page(() => import('../panels/NetworkPanel'), 'NetworkPanel'),
   logs: page(() => import('../panels/LogsPanel'), 'LogsPanel'),
   crashes: page(() => import('../panels/CrashesPanel'), 'CrashesPanel'),

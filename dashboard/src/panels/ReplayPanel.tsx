@@ -74,6 +74,8 @@ function timelineItem(e: TimelineEvent): FeedItem {
       const target = typeof e.data.target === 'string' && e.data.target ? e.data.target : null;
       return { ...base, kind: 'tap', group: 'ui', title: target ? `${verb} ${target}` : verb };
     }
+    case 'navigation':
+      return { ...base, kind: 'custom', group: 'ui', title: e.label, sub: 'Navigation', tone: 'screen' };
     case 'lifecycle':
       return { ...base, kind: 'lifecycle', group: 'ui', title: e.label, tone: 'muted' };
     case 'screenshot':

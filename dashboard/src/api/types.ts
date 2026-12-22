@@ -158,6 +158,7 @@ export type TimelineType =
   | 'lifecycle' // label = "foreground" | "background" | "Activity.onCreate" ...
   | 'screenshot' // screenshotId set; data: width, height
   | 'mark' // bookmark added by a tester
+  | 'navigation' // label = "push /x", "pop to /x" ...; data: depth, top, renderer, stack (JSON text: the whole stack, bottom first)
   | 'custom'; // app-defined (Killcam traces, deep links, flag changes ...)
 
 export interface TimelineEvent {
