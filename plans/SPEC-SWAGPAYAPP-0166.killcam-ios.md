@@ -1,7 +1,7 @@
 ---
 spec: SPEC-SWAGPAYAPP-0166
-spec_blob: 9c29e54086cf39e93f8b2dc794e22944098dcd95
-spec_repo_commit: 6122e51925ae09c49d34802fc099dac28f49f006
+spec_blob: dfa70660fff754ec32fb9fd457bac53d7c9b2c91
+spec_repo_commit: 1303419fd23549240218e8bb35cc6bb7877d19fe
 site: {repo: killcam, path: killcam-ios/}
 branch: spec/SPEC-SWAGPAYAPP-0166
 status: draft
@@ -9,29 +9,29 @@ approved_by:
 pipeline_version: core@bda34c7+sp@unavailable+pt@unavailable
 ---
 
-Spec: [SPEC-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/6122e51925ae09c49d34802fc099dac28f49f006/swagpayapp/specs/SPEC-SWAGPAYAPP-0166.md) · Intent: [INT-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/6122e51925ae09c49d34802fc099dac28f49f006/swagpayapp/intents/INT-SWAGPAYAPP-0166.md)
+Spec: [SPEC-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/1303419fd23549240218e8bb35cc6bb7877d19fe/swagpayapp/specs/SPEC-SWAGPAYAPP-0166.md) · Intent: [INT-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/1303419fd23549240218e8bb35cc6bb7877d19fe/swagpayapp/intents/INT-SWAGPAYAPP-0166.md)
 
 Pinned to the spec's pull request branch, not to the spec repository's `main`: the spec is under review. Re-pin `spec_blob` and `spec_repo_commit` once it merges.
 
 **Seam.** The iOS agent's HTTP API on the simulator, and the Swift reader.
 
 ### T1 — Offer a view-tree provider on iOS
-- **Files:** `killcam-ios/src/iosMain/kotlin/com/krafton/killcam/ios/KillcamIos.kt`
+- **Files:** `killcam-ios/src/iosMain/kotlin/com/krafton/killcam/ios/KillcamIos.kt` (an internal `port` for a test's own port)
 - **Change:** Accept a neutral node list from the Swift bridge and serve it as the platform's view-tree provider.
 - **Blocked by:** killcam-core/T1
 - **Covers:** AC-1
 - **Verify:** `./gradlew :killcam-ios:compileKotlinIosSimulatorArm64`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** 9958873
 
-### T2 — Read the key window in Swift
-- **Files:** `killcam-ios/swift/Killcam.swift`
-- **Change:** Walk the key window's views and accessibility elements on the main thread, classify Compose-iOS and React Native views by class, mark secure text fields and drop their text.
+### T2 — Read the app window in Kotlin over UIKit
+- **Files:** `killcam-ios/src/iosMain/kotlin/com/krafton/killcam/ios/IosViewTree.kt`, `killcam-ios/src/iosMain/kotlin/com/krafton/killcam/ios/IosPlatform.kt`
+- **Change:** Walk the app window's views and accessibility elements on the main thread, mark secure text fields and drop their text; with no app UI (a test binary) there is no window and the answer is empty.
 - **Blocked by:** T1
 - **Covers:** AC-3
-- **Verify:** `xcodebuild build` of the sample for iPhone 17e (UDID 088B1AC6)
-- **Status:** todo
-- **Commit:**
+- **Verify:** `./gradlew :killcam-ios:compileKotlinIosSimulatorArm64`
+- **Status:** done
+- **Commit:** 9958873
 
 ### T3 — Test through the agent's API
 - **Files:** `killcam-ios/src/iosTest/kotlin/com/krafton/killcam/ios/ViewTreeTest.kt`
@@ -39,8 +39,8 @@ Pinned to the spec's pull request branch, not to the spec repository's `main`: t
 - **Blocked by:** T1
 - **Covers:** AC-1
 - **Verify:** `./gradlew :killcam-ios:iosSimulatorArm64Test --tests '*ViewTreeTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** 9958873
 
 ### T4 — Check the branch stays inside the site
 - **Files:** the branch's changed files

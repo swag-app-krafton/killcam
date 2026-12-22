@@ -1,7 +1,7 @@
 ---
 spec: SPEC-SWAGPAYAPP-0166
-spec_blob: 9c29e54086cf39e93f8b2dc794e22944098dcd95
-spec_repo_commit: 6122e51925ae09c49d34802fc099dac28f49f006
+spec_blob: dfa70660fff754ec32fb9fd457bac53d7c9b2c91
+spec_repo_commit: 1303419fd23549240218e8bb35cc6bb7877d19fe
 site: {repo: killcam, path: ./}
 branch: spec/SPEC-SWAGPAYAPP-0166
 status: draft
@@ -9,7 +9,7 @@ approved_by:
 pipeline_version: core@bda34c7+sp@unavailable+pt@unavailable
 ---
 
-Spec: [SPEC-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/6122e51925ae09c49d34802fc099dac28f49f006/swagpayapp/specs/SPEC-SWAGPAYAPP-0166.md) · Intent: [INT-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/6122e51925ae09c49d34802fc099dac28f49f006/swagpayapp/intents/INT-SWAGPAYAPP-0166.md)
+Spec: [SPEC-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/1303419fd23549240218e8bb35cc6bb7877d19fe/swagpayapp/specs/SPEC-SWAGPAYAPP-0166.md) · Intent: [INT-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/1303419fd23549240218e8bb35cc6bb7877d19fe/swagpayapp/intents/INT-SWAGPAYAPP-0166.md)
 
 Pinned to the spec's pull request branch, not to the spec repository's `main`: the spec is under review. Re-pin `spec_blob` and `spec_repo_commit` once it merges.
 
@@ -21,8 +21,8 @@ Pinned to the spec's pull request branch, not to the spec repository's `main`: t
 - **Blocked by:** killcam-core/T3
 - **Covers:** AC-1
 - **Verify:** `git diff --stat` shows only those files
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** 9ed6570
 
 ### T2 — Bump the version
 - **Files:** `gradle.properties`
@@ -30,8 +30,8 @@ Pinned to the spec's pull request branch, not to the spec repository's `main`: t
 - **Blocked by:** none
 - **Covers:** AC-8
 - **Verify:** `grep KILLCAM_VERSION gradle.properties`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** 9ed6570
 
 ### T3 — Check the branch stays inside the site
 - **Files:** the branch's changed files

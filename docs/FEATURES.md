@@ -1458,11 +1458,11 @@ The branch's first commits (`da88e16`, `10bed46`, `1822bcc`, `ad624f0`, `0a5ea3e
 
 ## 37. View tree
 
-- **Status:** 🚧 0.4.0 (Android and iOS; Compose proven on the app, not yet on a phone's Compose-iOS)
+- **Status:** 🚧 0.4.0 (Android and iOS; Android Compose proven on a QA release build and in a device test; iOS not yet run on a phone)
 - **What it gives you:** a read-only tree of what the foreground window has drawn: Compose, React Native and native views, each with its text, test identifier and bounds. The first slice of the internal DevTool; React component names, props and state are the next slice.
 - **How it works:**
   - **Reading.** `GET /api/viewtree` reads the window when asked, on the UI thread; nothing is polled or stored. The app writes no code for it.
-  - **Android.** `AndroidViewTree` walks the activity's view hierarchy and, inside a Compose view (`AndroidComposeView`), Compose's accessibility semantics through its node provider (public API, no reflection on Compose). A FLAG_SECURE window comes back `secure` with no nodes; a password field's text is never read.
+  - **Android.** `AndroidViewTree` walks the activity's view hierarchy and, inside a Compose view, Compose's semantics tree through its public `RootForTest` API (compileOnly, no reflection; an app without Compose gets none). A FLAG_SECURE window comes back `secure` with no nodes; a password field's text is never read.
   - **iOS.** `IosViewTree` walks the app window's views and their accessibility elements, with the same node shape. A secure text field's text is never read.
   - **Classifying.** `ViewTreeBuilder` (shared) names a node `compose`, `react-native` or `native` from its class or from where it was read.
   - **Tree page.** A runtime filter with counts, a search by text, id or class, a node detail, and the selected node's bounds drawn over the latest captured frame. "Read again" re-reads.

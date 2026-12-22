@@ -1,7 +1,7 @@
 ---
 spec: SPEC-SWAGPAYAPP-0166
-spec_blob: 9c29e54086cf39e93f8b2dc794e22944098dcd95
-spec_repo_commit: 6122e51925ae09c49d34802fc099dac28f49f006
+spec_blob: dfa70660fff754ec32fb9fd457bac53d7c9b2c91
+spec_repo_commit: 1303419fd23549240218e8bb35cc6bb7877d19fe
 site: {repo: killcam, path: killcam-core/}
 branch: spec/SPEC-SWAGPAYAPP-0166
 status: draft
@@ -9,7 +9,7 @@ approved_by:
 pipeline_version: core@bda34c7+sp@unavailable+pt@unavailable
 ---
 
-Spec: [SPEC-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/6122e51925ae09c49d34802fc099dac28f49f006/swagpayapp/specs/SPEC-SWAGPAYAPP-0166.md) · Intent: [INT-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/6122e51925ae09c49d34802fc099dac28f49f006/swagpayapp/intents/INT-SWAGPAYAPP-0166.md)
+Spec: [SPEC-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/1303419fd23549240218e8bb35cc6bb7877d19fe/swagpayapp/specs/SPEC-SWAGPAYAPP-0166.md) · Intent: [INT-SWAGPAYAPP-0166](https://github.com/swag-app-krafton/kinvrs-canon/blob/1303419fd23549240218e8bb35cc6bb7877d19fe/swagpayapp/intents/INT-SWAGPAYAPP-0166.md)
 
 Pinned to the spec's pull request branch, not to the spec repository's `main`: the spec is under review. Re-pin `spec_blob` and `spec_repo_commit` once it merges.
 
@@ -21,8 +21,8 @@ Pinned to the spec's pull request branch, not to the spec repository's `main`: t
 - **Blocked by:** none
 - **Covers:** AC-1
 - **Verify:** `./gradlew :killcam-core:jvmTest`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** 5fd5ffe
 
 ### T2 — Build the tree from neutral nodes
 - **Files:** `killcam-core/src/commonMain/kotlin/com/krafton/killcam/core/viewtree/ViewTreeBuilder.kt`, `killcam-core/src/commonTest/kotlin/com/krafton/killcam/core/ViewTreeBuilderTest.kt`
@@ -30,8 +30,8 @@ Pinned to the spec's pull request branch, not to the spec repository's `main`: t
 - **Blocked by:** T1
 - **Covers:** AC-2, AC-3
 - **Verify:** `./gradlew :killcam-core:jvmTest --tests '*ViewTreeBuilderTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** 5fd5ffe
 
 ### T3 — Serve the tree, GET only
 - **Files:** `killcam-core/src/commonMain/kotlin/com/krafton/killcam/core/server/KillcamServer.kt`, `killcam-core/src/jvmTest/kotlin/com/krafton/killcam/core/ViewTreeEndpointTest.kt`
@@ -39,8 +39,8 @@ Pinned to the spec's pull request branch, not to the spec repository's `main`: t
 - **Blocked by:** T1, T2
 - **Covers:** AC-1, AC-4
 - **Verify:** `./gradlew :killcam-core:jvmTest --tests '*ViewTreeEndpointTest*'`
-- **Status:** todo
-- **Commit:**
+- **Status:** done
+- **Commit:** 5fd5ffe
 
 ### T4 — Check the branch stays inside the site
 - **Files:** the branch's changed files
