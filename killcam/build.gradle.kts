@@ -11,6 +11,7 @@ android {
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     publishing {
@@ -48,6 +49,10 @@ dependencies {
     testImplementation(libs.okhttp)
     testImplementation(libs.ktor.client.core)
     testImplementation(libs.ktor.client.okhttp)
+
+    androidTestImplementation(kotlin("test"))
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
 
 publishing {
