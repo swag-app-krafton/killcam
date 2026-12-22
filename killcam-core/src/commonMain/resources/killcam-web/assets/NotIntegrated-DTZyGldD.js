@@ -1,0 +1,1 @@
+import{E as e,bt as t,pt as n}from"./app-BT4B-PJT.js";var r=n(),i={prefs:`Preferences`,db:`Databases`,files:`Files`,mmkv:`MMKV`,"remote-config":`Remote Config`};function a(e){return i[e]??e}function o({error:n}){return t(n)?(0,r.jsx)(e,{tone:`warn`,title:`${a(n.panel)} is not integrated`,children:n.todo}):null}export{o as t};
