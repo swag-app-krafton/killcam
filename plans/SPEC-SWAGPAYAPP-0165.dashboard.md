@@ -1,7 +1,7 @@
 ---
 spec: SPEC-SWAGPAYAPP-0165
-spec_blob: 3364abf0cb5eac21e4eeb6a540600abeeb169471
-spec_repo_commit: ec7279b9ce8f0ba83b1c61f7bdfab9864463b2aa
+spec_blob: 0ba3a91d9129c2ecad10f22d94bdbd1d311454dc
+spec_repo_commit: fdb87eb3019449c33af5ecc8804dea9a9c55c2a0
 site: {repo: killcam, path: dashboard/}
 branch: experiment/stack-viewer
 status: draft
@@ -9,7 +9,7 @@ approved_by:
 pipeline_version: core@bda34c7+sp@unavailable+pt@unavailable
 ---
 
-Spec: [SPEC-SWAGPAYAPP-0165](https://github.com/swag-app-krafton/kinvrs-canon/blob/ec7279b9ce8f0ba83b1c61f7bdfab9864463b2aa/swagpayapp/specs/SPEC-SWAGPAYAPP-0165.md) · Intent: [INT-SWAGPAYAPP-0165](https://github.com/swag-app-krafton/kinvrs-canon/blob/ec7279b9ce8f0ba83b1c61f7bdfab9864463b2aa/swagpayapp/intents/INT-SWAGPAYAPP-0165.md)
+Spec: [SPEC-SWAGPAYAPP-0165](https://github.com/swag-app-krafton/kinvrs-canon/blob/fdb87eb3019449c33af5ecc8804dea9a9c55c2a0/swagpayapp/specs/SPEC-SWAGPAYAPP-0165.md) · Intent: [INT-SWAGPAYAPP-0165](https://github.com/swag-app-krafton/kinvrs-canon/blob/fdb87eb3019449c33af5ecc8804dea9a9c55c2a0/swagpayapp/intents/INT-SWAGPAYAPP-0165.md)
 
 **Pinned to the spec's pull request branch**, not to the spec repository's `main`: the spec is under review. Re-pin `spec_blob` and `spec_repo_commit` once it merges.
 
