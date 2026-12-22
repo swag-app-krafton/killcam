@@ -1182,11 +1182,24 @@ export function StackSkeleton() {
   );
 }
 
+export function TreeSkeleton() {
+  return (
+    <Skeleton label="the view tree">
+      <Stack gap={6}>
+        {[100, 92, 84, 84, 76, 68].map((w, i) => (
+          <Bone key={i} w={`${w}%`} h={28} />
+        ))}
+      </Stack>
+    </Skeleton>
+  );
+}
+
 // ------------------------------------------------------------ By route --
 
 const BY_PANEL: Record<Panel, () => ReactNode> = {
   replay: () => <ReplaySkeleton />,
   stack: () => <StackSkeleton />,
+  tree: () => <TreeSkeleton />,
   network: () => <NetworkSkeleton />,
   logs: () => <LogsSkeleton />,
   crashes: () => <CrashesSkeleton />,
