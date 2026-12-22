@@ -43,6 +43,8 @@ import io.ktor.server.application.call
 import io.ktor.server.cio.CIO
 import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.EngineConnectorBuilder
+import io.ktor.server.application.serverConfig
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
@@ -65,6 +67,7 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
@@ -110,7 +113,13 @@ internal class KillcamServer(private val core: KillcamCore) {
         val range = core.config.port until core.config.port + PORT_ATTEMPTS
         val candidates = (listOfNotNull(preferredPort) + range).distinct()
         for (candidate in candidates) {
-            val engine = embeddedServer(CIO, port = candidate, host = host) { module() }
+            val config = serverConfig {
+                parentCoroutineContext = ENGINE_FAILURES
+                module { module() }
+            }
+            val engine = embeddedServer(CIO, config) {
+                connectors.add(EngineConnectorBuilder().apply { this.host = host; this.port = candidate })
+            }
             try {
                 engine.start(wait = false)
                 server = engine
@@ -628,6 +637,13 @@ internal class KillcamServer(private val core: KillcamCore) {
             explicitNulls = false
         }
         const val PORT_ATTEMPTS = 10
+
+        /**
+         * The engine reports a failed bind twice: to start(), which [startLocked] handles by trying the next port, and
+         * as an uncaught exception of its own coroutine, which on Kotlin/Native terminates the app. Nothing the debug
+         * agent's engine does may take the app down, so its failures end here.
+         */
+        val ENGINE_FAILURES = CoroutineExceptionHandler { _, _ -> }
         const val FRAME_ANCESTORS = "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*"
         const val HEARTBEAT_MS = 15_000L
         const val WEB_ROOT = "killcam-web"
