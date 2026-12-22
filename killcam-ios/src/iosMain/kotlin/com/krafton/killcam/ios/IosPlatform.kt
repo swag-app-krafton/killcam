@@ -77,6 +77,8 @@ internal class IosPlatform(private val main: CoroutineDispatcher = Dispatchers.M
         )
     }
 
+    override val viewTree: com.krafton.killcam.core.platform.ViewTreeProvider = IosViewTree(main) { screenCapture != null }
+
     override val prefs: PrefsProvider? = IosPrefsProvider()
     override val databases: DatabaseProvider? = null
     override val files: FilesProvider? = iosFilesProvider()

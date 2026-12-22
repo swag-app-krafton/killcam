@@ -99,6 +99,7 @@ Another session was rebuilding `dashboard/` while this was written (F-001), so d
 34. [Swag Pay integration](#34-swag-pay-integration)
 35. [Build, commands and bundling](#35-build-commands-and-bundling)
 36. [Stack viewer](#36-stack-viewer)
+37. [View tree](#37-view-tree)
 
 **Reference**
 - [Reference](#reference): memory budgets, threads, files on the phone, tests
@@ -1454,3 +1455,16 @@ The branch's first commits (`da88e16`, `10bed46`, `1822bcc`, `ad624f0`, `0a5ea3e
   - **Timeline.** One `navigation` event per change, labelled `start`, `push`, `pop to`, `replace with` or `reset to` plus the path. `data.stack` holds the whole stack as a JSON string. Replay lists the events, and bug bundles keep them in `session.json`.
   - **Stack page.** Cards are drawn in 3D, with sheets dashed. Combined, Compose and React Native modes, with a count each, and a Flat toggle. Hovering or clicking a card peeks at it: path, renderer, presentation, tab, id, the last frame captured on that path before the next change, and its params. History lists every change; clicking one shows the stack as it was, and "Back to latest" follows live again. Params are shown unmasked.
 - **Limits:** the app decides what a path and params are; Killcam masks nothing in them.
+
+## 37. View tree
+
+- **Status:** 🚧 0.4.0 (Android and iOS; Android Compose proven on a QA release build and in a device test; iOS not yet run on a phone)
+- **What it gives you:** a read-only tree of what the foreground window has drawn: Compose, React Native and native views, each with its text, test identifier and bounds. The first slice of the internal DevTool; React component names, props and state are the next slice.
+- **How it works:**
+  - **Reading.** `GET /api/viewtree` reads the window when asked, on the UI thread; nothing is polled or stored. The app writes no code for it.
+  - **Android.** `AndroidViewTree` walks the activity's view hierarchy and, inside a Compose view, Compose's semantics tree through its public `RootForTest` API (compileOnly, no reflection; an app without Compose gets none). A FLAG_SECURE window comes back `secure` with no nodes; a password field's text is never read.
+  - **iOS.** `IosViewTree` walks the app window's views and their accessibility elements, with the same node shape. A secure text field's text is never read.
+  - **Classifying.** `ViewTreeBuilder` (shared) names a node `compose`, `react-native` or `native` from its class or from where it was read.
+  - **Tree page.** A runtime filter with counts, a search by text, id or class, a node detail, and the selected node's bounds drawn over the latest captured frame. "Read again" re-reads.
+- **Limits:** the foreground window only; covered screens are not read. React component names, props and state are not shown. Not stored on the timeline or in a bug bundle yet.
+- **Tests:** `ViewTreeBuilderTest`, `ViewTreeEndpointTest` (JVM), `ViewTreeReaderTest` (device), `ViewTreeTest` (iOS simulator), `viewTreeModel.test.ts`.

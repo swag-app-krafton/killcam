@@ -23,6 +23,8 @@ import com.krafton.killcam.core.model.RepeatRequest
 import com.krafton.killcam.core.model.RepeatResult
 import com.krafton.killcam.core.model.ResumeRequest
 import com.krafton.killcam.core.model.PinRequest
+import com.krafton.killcam.core.model.RawViewSnapshot
+import com.krafton.killcam.core.viewtree.ViewTreeBuilder
 import com.krafton.killcam.core.model.PrefEntry
 import com.krafton.killcam.core.model.SqlRequest
 import com.krafton.killcam.core.model.TimelineType
@@ -440,6 +442,13 @@ internal class KillcamServer(private val core: KillcamCore) {
             val q = call.request.queryParameters
             if (!io { files().delete(q["root"] ?: "files", q["path"].orEmpty()) }) notFound("file")
             call.noContent()
+        }
+
+        // ---- view tree: read-only, a GET of the foreground window at this moment
+        apiGet("/api/viewtree") {
+            val reader = core.platform.viewTree ?: throw NotIntegratedException(Panel.ViewTree)
+            val snapshot = reader.read() ?: RawViewSnapshot(width = 0, height = 0)
+            call.respondJson(ViewTreeBuilder.build(snapshot))
         }
 
         // ---- actions

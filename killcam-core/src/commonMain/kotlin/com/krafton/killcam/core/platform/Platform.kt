@@ -19,6 +19,7 @@ import com.krafton.killcam.core.util.exists
 import com.krafton.killcam.core.util.isDirectory
 import com.krafton.killcam.core.util.lastModifiedMs
 import com.krafton.killcam.core.util.length
+import com.krafton.killcam.core.model.RawViewSnapshot
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
@@ -47,6 +48,9 @@ public interface KillcamPlatform {
     /** Null when the app does not ship firebase-config or has no default FirebaseApp. */
     public val remoteConfig: RemoteConfigProvider?
 
+    /** Reads the foreground window's views; null when the host gives Killcam no reader. */
+    public val viewTree: ViewTreeProvider? get() = null
+
     /** Captures the screen now and records it; null when nothing capturable is on screen. */
     public suspend fun captureScreenshot(trigger: String): TimelineEvent?
 
@@ -56,6 +60,11 @@ public interface KillcamPlatform {
 
     /** The device's LAN IPv4 address, for the Wi-Fi sharing URL. */
     public fun lanAddress(): String?
+}
+
+/** Reads the foreground window on the platform's UI thread, at the moment it is called. Never polled. */
+public interface ViewTreeProvider {
+    public suspend fun read(): RawViewSnapshot?
 }
 
 public interface PrefsProvider {

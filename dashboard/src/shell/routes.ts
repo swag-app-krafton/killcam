@@ -20,6 +20,7 @@ export interface ScreenDef {
 export const SCREENS: ScreenDef[] = [
   { id: 'replay', label: 'Replay', code: 'RP', group: 'Analyse', icon: 'replay', session: true, hint: 'The screens, taps, calls and logs before a moment, played back. A crashed session opens on its last 15 s.' },
   { id: 'stack', label: 'Stack', code: 'SK', group: 'Analyse', icon: 'screen', session: true, hint: "The app's navigation stack, Compose and React Native screens together or per runtime, now and at every push, pop and replace." },
+  { id: 'tree', label: 'Tree', code: 'TR', group: 'Analyse', icon: 'screen', hint: "What is on screen now, as a tree: Compose, React Native and native views with their text, identifier and bounds, read-only." },
   { id: 'network', label: 'Network', code: 'NW', group: 'Analyse', icon: 'network', session: true, hint: 'Every HTTP call in the session in view: status, timing, headers and bodies.' },
   { id: 'logs', label: 'Logs', code: 'LG', group: 'Analyse', icon: 'logs', session: true, hint: "Killcam.log lines, analytics events and the app's own logcat, as they happen." },
   { id: 'crashes', label: 'Crashes', code: 'CR', group: 'Analyse', icon: 'skull', session: true, hint: "Fatal crashes and recorded non-fatal errors, from this session and earlier ones, with the app's own frames marked." },

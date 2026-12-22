@@ -74,6 +74,7 @@ than the last 300, or for a one-shot body when no edited body is given.
 ### Timeline, screenshots, sessions (Killcam replay)
 | Method | Path | Body | Returns |
 |---|---|---|---|
+| GET | `/api/viewtree` | | `ViewTree`: the foreground window read at this moment, `{width, height, secure, root}`; `root` is a `ViewNode` (`runtime` `compose`/`react-native`/`native`, `cls`, `text`, `id`, `clickable`, `bounds`, `children`). A secure window comes back `secure: true` with no root. Read-only: GET only. A build with no reader answers `not integrated` |
 | GET | `/api/timeline` | | `TimelineEvent[]`, oldest first. A `navigation` event carries the app's whole navigation stack in `data.stack` (a JSON string of `NavStackEntry[]`, bottom first), plus `data.depth`, `data.top` and `data.renderer` |
 | POST | `/api/timeline/mark` | `{ label }` | `TimelineEvent` |
 | POST | `/api/screenshot` | | `TimelineEvent` or `204` if nothing could be captured |

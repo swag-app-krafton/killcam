@@ -56,6 +56,8 @@ internal class AndroidPlatform(private val app: Application, private val rt: Kil
     override val deviceName: String =
         "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}"
 
+    override val viewTree: com.krafton.killcam.core.platform.ViewTreeProvider = AndroidViewTree({ rt.activities.current() }, rt.main)
+
     override val prefs: PrefsProvider = AndroidPrefsProvider(app)
     override val databases: DatabaseProvider = AndroidDatabaseProvider(app, rt.config.readOnlyDatabases)
     override val files: FilesProvider = DirectoryFilesProvider(

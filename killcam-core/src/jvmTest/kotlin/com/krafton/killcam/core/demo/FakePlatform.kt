@@ -54,6 +54,10 @@ class FakePlatform(private val filesRoot: File) : KillcamPlatform {
 
     val deepLinks = mutableListOf<String>()
 
+    /** Set by a test that wants the view-tree endpoint to have a reader. */
+    var viewTreeProvider: com.krafton.killcam.core.platform.ViewTreeProvider? = null
+    override val viewTree: com.krafton.killcam.core.platform.ViewTreeProvider? get() = viewTreeProvider
+
     override fun infoSections() = listOf(
         InfoSection(
             "Device",

@@ -86,10 +86,10 @@ public object KillcamIos {
     public fun start(buildType: String): Boolean = startWith(locateAssets(), buildType = buildType, withUi = true)
 
     /** [start] with the dashboard's files (and optionally the data folder) given; tests use it, since a test binary has no framework bundle to read them from. */
-    internal fun startWith(assets: AssetSource?, dataDir: Path? = null, main: CoroutineDispatcher = Dispatchers.Main, buildType: String? = null, withUi: Boolean = false): Boolean = synchronized(lock) {
+    internal fun startWith(assets: AssetSource?, dataDir: Path? = null, main: CoroutineDispatcher = Dispatchers.Main, buildType: String? = null, withUi: Boolean = false, port: Int? = null): Boolean = synchronized(lock) {
         if (running != null) return true
         val platform = IosPlatform(main, buildType)
-        val core = KillcamCore(platform, CoreConfig(dataDir = dataDir ?: dataDirectory()), flags = flags, actions = actions, endpoints = endpoints)
+        val core = KillcamCore(platform, (dataDir ?: dataDirectory()).let { dir -> port?.let { CoreConfig(dataDir = dir, port = it) } ?: CoreConfig(dataDir = dir) }, flags = flags, actions = actions, endpoints = endpoints)
         platform.core = core
         pendingInfo.forEach { (key, value) -> core.extras[key] = value }
         assets?.let { DashboardAssets.source = it }
