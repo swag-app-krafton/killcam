@@ -25,12 +25,15 @@ import com.krafton.killcam.core.model.ResumeRequest
 import com.krafton.killcam.core.model.PinRequest
 import com.krafton.killcam.core.model.RawViewSnapshot
 import com.krafton.killcam.core.viewtree.ViewTreeBuilder
+import com.krafton.killcam.core.model.MmkvValueType
 import com.krafton.killcam.core.model.PrefEntry
+import com.krafton.killcam.core.model.PrefType
 import com.krafton.killcam.core.model.SqlRequest
 import com.krafton.killcam.core.model.TimelineType
 import com.krafton.killcam.core.net.Curl
 import com.krafton.killcam.core.store.LiveEvent
 import com.krafton.killcam.core.store.LiveListener
+import com.krafton.killcam.core.store.REDACTED_VALUE
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -375,11 +378,13 @@ internal class KillcamServer(private val core: KillcamCore) {
         // ---- prefs
         apiGet("/api/prefs") { call.respondJson(io { prefs().files() }) }
         apiGet("/api/prefs/{file}") {
-            call.respondJson(io { prefs().entries(call.param("file")) } ?: notFound("prefs file"))
+            val entries = io { prefs().entries(call.param("file")) } ?: notFound("prefs file")
+            call.respondJson(entries.map { if (it.key in core.secrets) it.copy(type = PrefType.String, value = REDACTED_VALUE) else it.copy(value = core.secrets.hide(it.value)) })
         }
         apiPut("/api/prefs/{file}") {
             val entry = call.receiveJson<PrefEntry>()
             if (entry.key.isEmpty()) throw ApiException(400, "key is required")
+            refuseSecret(entry.key, entry.value)
             call.respondJson(io { prefs().put(call.param("file"), entry) })
         }
         apiDelete("/api/prefs/{file}") {
@@ -391,11 +396,13 @@ internal class KillcamServer(private val core: KillcamCore) {
         // ---- mmkv
         apiGet("/api/mmkv") { call.respondJson(io { mmkv().instances() }) }
         apiGet("/api/mmkv/{id}") {
-            call.respondJson(io { mmkv().entries(call.param("id")) } ?: notFound("MMKV instance"))
+            val entries = io { mmkv().entries(call.param("id")) } ?: notFound("MMKV instance")
+            call.respondJson(entries.map { if (it.key in core.secrets) it.copy(type = MmkvValueType.String, value = REDACTED_VALUE) else it.copy(value = core.secrets.hide(it.value)) })
         }
         apiPut("/api/mmkv/{id}") {
             val update = call.receiveJson<MmkvUpdate>()
             if (update.key.isEmpty()) throw ApiException(400, "key is required")
+            refuseSecret(update.key, update.value)
             call.respondJson(io { mmkv().put(call.param("id"), update) })
         }
         apiDelete("/api/mmkv/{id}") {
@@ -444,8 +451,11 @@ internal class KillcamServer(private val core: KillcamCore) {
             val q = call.request.queryParameters
             val file = files().resolve(q["root"] ?: "files", q["path"].orEmpty())?.takeIf { it.isFile() }
                 ?: notFound("file")
+            val bytes = withContext(ioDispatcher) { file.readBytes() }
+            // An MMKV file, a preferences file or a copy of either has the value beside its key, in plain bytes.
+            if (core.secrets.isIn(bytes)) throw ApiException(403, "This file holds a value the app keeps secret, so it is not served")
             if (q["download"] == "1") call.attachment(file.name)
-            call.respondBytes(withContext(ioDispatcher) { file.readBytes() }, ContentType.defaultForFilePath(file.name))
+            call.respondBytes(bytes, ContentType.defaultForFilePath(file.name))
         }
         apiDelete("/api/files") {
             val q = call.request.queryParameters
@@ -487,6 +497,11 @@ internal class KillcamServer(private val core: KillcamCore) {
     private fun mmkv() = core.platform.mmkv ?: throw NotIntegratedException(Panel.Mmkv)
     private fun databases() = core.platform.databases ?: throw NotIntegratedException(Panel.Db)
     private fun files() = core.platform.files ?: throw NotIntegratedException(Panel.Files)
+
+    /** Nor is a secret written: what the panel shows in its place would replace the app's own value. */
+    private fun refuseSecret(key: String, value: String) {
+        if (key in core.secrets || REDACTED_VALUE in value) throw ApiException(403, "The app keeps '$key' secret, so Killcam neither shows nor changes it")
+    }
 
     private suspend fun <T> io(block: () -> T): T = withContext(ioDispatcher) { block() }
 

@@ -141,7 +141,7 @@ What iOS has and Android has not yet, or the reverse:
 - Logs show the app's `NSLog` lines and its own `os_log` subsystem; Killcam reads them with `OSLogStore`.
 - Request and response bodies decode as UTF-8 or Latin-1 only. Breakpoints and throttling apply to the request stage;
   the response stage and Repeat are not on iOS yet.
-- Screenshots and taps use the app's window. Taps carry a position, never a target name.
+- Screenshots and taps use the app's window. Taps carry a position, never a target name; on a window the app hides from capture, neither.
 
 ## Open the dashboard
 
@@ -313,8 +313,10 @@ device never holds GitHub credentials.
 
 - **Screenshots** use PixelCopy of the activity window, downscaled to 540 px JPEG. They are
   taken on screen changes, around taps and when the screen settles, and duplicate frames
-  are dropped. **Windows with `FLAG_SECURE` (PIN entry) are never captured.** The bubble
-  is its own window, so it never appears in frames.
+  are dropped. The bubble is its own window, so it never appears in frames.
+- **A window your app hides from screenshots is hidden from Killcam** (PIN entry): `FLAG_SECURE`
+  on Android, the secure text field around the window on iOS. Killcam takes no frame and no view
+  tree of it, and records a touch without where it was or what it hit.
 - **Taps** are recorded for every UI toolkit. The tapped element is named for View-based UIs;
   Compose and React Native draw inside one host view, so only the position is recorded.
 - **Bodies** are captured as the app reads them, up to 128 KB each (`maxBodyBytes`), with a
@@ -328,6 +330,9 @@ device never holds GitHub credentials.
   and any tag over 40 lines per 5 s is rate-limited with a "suppressed" summary line.
   Errors are never rate-limited.
 - Header values can be masked at capture time: `KillcamConfig(redactHeaders = setOf("Authorization"))`.
+- A secret your app stores in MMKV or preferences is hidden by its key: `KillcamConfig(redactKeys = setOf("user_pin"))`,
+  or `KillcamIos.shared.redactKeys(names:)`. The panels, logs, bodies and bundles show `██ redacted`, and a file that
+  holds the key is not served. A value in a SQLite cell is not looked at.
 
 ## Security model
 

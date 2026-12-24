@@ -36,9 +36,12 @@ import com.krafton.killcam.core.store.JsonFile
 import com.krafton.killcam.core.store.TriggerPreference
 import com.krafton.killcam.core.model.TriggerSetting
 import com.krafton.killcam.core.store.KillcamStore
+import com.krafton.killcam.core.store.SecretKeys
 import com.krafton.killcam.core.store.StoreLimits
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.io.files.Path
 import com.krafton.killcam.core.util.SyncMap
 import com.krafton.killcam.core.util.currentThreadName
@@ -71,7 +74,10 @@ public class KillcamCore(
 ) {
     public val startMs: Long = clock()
     public val sessionId: String = Ids.session(startMs)
-    public val store: KillcamStore = KillcamStore(sessionId, config.limits, clock)
+
+    /** The stored keys whose values no panel, download, log or session shows. */
+    public val secrets: SecretKeys = SecretKeys()
+    public val store: KillcamStore = KillcamStore(sessionId, config.limits, clock, secrets)
     public val sessions: SessionStore =
         SessionStore(Path(config.dataDir, "sessions"), sessionId, config.maxSavedSessions, config.maxScreenshots)
     public val mocks: MockEngine =
@@ -332,6 +338,56 @@ public class KillcamCore(
                 runCatching { KillcamJson.parseToJsonElement(trimmed) }.isSuccess -> FlagType.Json
             else -> FlagType.String
         }
+    }
+
+    // --------------------------------------------------------- gestures ----
+
+    /**
+     * A touch on the app's window, for the replay. Positions are fractions of the window; [x2] and [y2] are a swipe's end,
+     * and [target] names the view under the finger, where the platform can tell.
+     *
+     * [hidden] is for a window the app keeps out of screenshots, as a PIN screen is. Its keys are always in the same place,
+     * so a position is as good as the digit: only that it was touched, and how, is recorded.
+     */
+    public fun recordGesture(
+        gesture: String,
+        x: Double,
+        y: Double,
+        x2: Double? = null,
+        y2: Double? = null,
+        target: String? = null,
+        durationMs: Long? = null,
+        hidden: Boolean,
+    ): TimelineEvent? {
+        if (hidden) {
+            return store.timeline(TimelineType.Tap, gesture, buildJsonObject {
+                put("gesture", gesture)
+                put("hidden", true)
+            })
+        }
+        return store.timeline(
+            TimelineType.Tap,
+            target?.let { "$gesture · $it" } ?: gesture,
+            buildJsonObject {
+                put("x", x)
+                put("y", y)
+                put("gesture", gesture)
+                put("target", target)
+                if (x2 != null) put("x2", x2)
+                if (y2 != null) put("y2", y2)
+                if (durationMs != null) put("durationMs", durationMs)
+            },
+        )
+    }
+
+    // Main thread only, as the callers of [noteHiddenScreen] are.
+    private var lastHiddenNote: String? = null
+
+    /** Says once per screen why the replay has no frame of it. */
+    public fun noteHiddenScreen() {
+        if (lastHiddenNote == store.currentScreen) return
+        lastHiddenNote = store.currentScreen
+        store.timeline(TimelineType.Custom, "Screenshots skipped: the app hides this screen from capture")
     }
 
     // ------------------------------------------------------ screenshots ----

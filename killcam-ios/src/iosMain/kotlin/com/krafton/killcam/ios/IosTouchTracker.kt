@@ -3,13 +3,8 @@
 package com.krafton.killcam.ios
 
 import com.krafton.killcam.core.KillcamCore
-import com.krafton.killcam.core.model.TimelineType
 import kotlinx.cinterop.ObjCAction
 import kotlinx.cinterop.useContents
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSSelectorFromString
@@ -23,6 +18,7 @@ import platform.UIKit.UIGestureRecognizerStateEnded
 import platform.UIKit.UILongPressGestureRecognizer
 import platform.UIKit.UIPanGestureRecognizer
 import platform.UIKit.UITapGestureRecognizer
+import platform.UIKit.UITouch
 import platform.UIKit.UIWindow
 import platform.darwin.NSObject
 import platform.darwin.dispatch_after
@@ -35,9 +31,11 @@ import platform.darwin.DISPATCH_TIME_NOW
  * Records the user's taps, long presses and swipes on the session timeline, and the frame after each. Three standard
  * recognisers sit on the app's window; none cancels or delays a touch, and each runs beside every other recogniser, so
  * the app behaves as it does without Killcam. A tap names no target: React Native and Compose draw inside one host view.
+ * A touch that starts or ends while the window is hidden from capture is recorded without its position.
  */
 internal class IosTouchTracker(private val core: KillcamCore, private val capture: IosScreenCapture) {
     private var window: UIWindow? = null
+    private var downHidden = false
 
     private val target = object : NSObject() {
         @ObjCAction fun tapped(gesture: UITapGestureRecognizer) {
@@ -58,6 +56,12 @@ internal class IosTouchTracker(private val core: KillcamCore, private val captur
 
     private val allowAll = object : NSObject(), UIGestureRecognizerDelegateProtocol {
         override fun gestureRecognizer(gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWithGestureRecognizer: UIGestureRecognizer) = true
+
+        // As the finger lands: the key it then lets go of may be the one that takes the PIN screen away.
+        override fun gestureRecognizer(gestureRecognizer: UIGestureRecognizer, shouldReceiveTouch: UITouch): Boolean {
+            downHidden = window?.isHiddenFromCapture() ?: true
+            return true
+        }
     }
 
     private val recognisers: List<UIGestureRecognizer> = listOf(
@@ -105,19 +109,14 @@ internal class IosTouchTracker(private val core: KillcamCore, private val captur
         val (x, y) = gesture.locationInView(view).useContents { x to y }
         val fromX = startX ?: x
         val fromY = startY ?: y
-        core.store.timeline(
-            TimelineType.Tap,
+        val swipe = kind == "swipe"
+        core.recordGesture(
             kind,
-            buildJsonObject {
-                put("x", JsonPrimitive(fromX / width))
-                put("y", JsonPrimitive(fromY / height))
-                put("gesture", JsonPrimitive(kind))
-                put("target", JsonNull)
-                if (kind == "swipe") {
-                    put("x2", JsonPrimitive(x / width))
-                    put("y2", JsonPrimitive(y / height))
-                }
-            },
+            x = fromX / width,
+            y = fromY / height,
+            x2 = if (swipe) x / width else null,
+            y2 = if (swipe) y / height else null,
+            hidden = downHidden || view.isHiddenFromCapture(),
         )
         // The frame after the app has reacted.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, AFTER_TAP_NS), dispatch_get_main_queue()) { capture.capture("after-tap") }

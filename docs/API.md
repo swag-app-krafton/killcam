@@ -75,9 +75,9 @@ than the last 300, or for a one-shot body when no edited body is given.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/viewtree` | | `ViewTree`: the foreground window read at this moment, `{width, height, secure, root}`; `root` is a `ViewNode` (`runtime` `compose`/`react-native`/`native`, `cls`, `text`, `id`, `clickable`, `bounds`, `children`). A secure window comes back `secure: true` with no root. Read-only: GET only. A build with no reader answers `not integrated` |
-| GET | `/api/timeline` | | `TimelineEvent[]`, oldest first. A `navigation` event carries the app's whole navigation stack in `data.stack` (a JSON string of `NavStackEntry[]`, bottom first), plus `data.depth`, `data.top` and `data.renderer` |
+| GET | `/api/timeline` | | `TimelineEvent[]`, oldest first. A `tap` event on a window hidden from capture has `data` of `{gesture, hidden: true}` and no position. A `navigation` event carries the app's whole navigation stack in `data.stack` (a JSON string of `NavStackEntry[]`, bottom first), plus `data.depth`, `data.top` and `data.renderer` |
 | POST | `/api/timeline/mark` | `{ label }` | `TimelineEvent` |
-| POST | `/api/screenshot` | | `TimelineEvent` or `204` if nothing could be captured |
+| POST | `/api/screenshot` | | `TimelineEvent` or `204` if nothing could be captured, as while the app hides its window from capture |
 | GET | `/api/sessions` | | `SessionSummary[]`, live session first, then saved newest first |
 | POST | `/api/sessions` | `{ label }` | `SessionSummary`, a snapshot of the live session saved to disk |
 | GET | `/api/sessions/{id}` | | `SessionBundle` (`live` works too) |
@@ -207,7 +207,7 @@ curl "${H[@]}" -X POST $K/mocks -d '{"name":"flaky home","urlPattern":"/v1/home"
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/prefs` | | `PrefFile[]` |
-| GET | `/api/prefs/{file}` | | `PrefEntry[]` |
+| GET | `/api/prefs/{file}` | | `PrefEntry[]`; a key in `redactKeys` has the value `██ redacted`, and a `PUT` of it gets `403` |
 | PUT | `/api/prefs/{file}` | `PrefEntry` | `PrefEntry` (create or replace) |
 | DELETE | `/api/prefs/{file}?key=...` | | `204` |
 | GET | `/api/db` | | `DbInfo[]` |
@@ -215,7 +215,7 @@ curl "${H[@]}" -X POST $K/mocks -d '{"name":"flaky home","urlPattern":"/v1/home"
 | POST | `/api/db/{name}/query` | `{ sql }` | `QueryResult` (errors come back in `error`, status 200) |
 | GET | `/api/files/roots` | | `FileRoot[]` |
 | GET | `/api/files?root=files&path=sub/dir` | | `FileEntry[]`, directories first |
-| GET | `/api/files/content?root=...&path=...[&download=1]` | | raw bytes |
+| GET | `/api/files/content?root=...&path=...[&download=1]` | | raw bytes; `403` when the file names a key in `redactKeys` |
 | DELETE | `/api/files?root=...&path=...` | | `204` |
 
 ### MMKV
@@ -228,7 +228,7 @@ stores use Rozenite's `@rozenite/storage-plugin` (see rozenite-plugin/README.md)
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/mmkv` | | `MmkvInstance[]`, or not integrated without com.tencent:mmkv |
-| GET | `/api/mmkv/{id}` | | `MmkvEntry[]` |
+| GET | `/api/mmkv/{id}` | | `MmkvEntry[]`; a key in `redactKeys` has the value `██ redacted`, and a `PUT` of it gets `403` |
 | PUT | `/api/mmkv/{id}` | `{ key, type, value }` | `MmkvEntry` |
 | DELETE | `/api/mmkv/{id}?key=...` | | `204` |
 

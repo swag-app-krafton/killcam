@@ -64,6 +64,7 @@ internal class KillcamRuntime(
 
     init {
         platform.core = core
+        core.secrets.name(config.redactKeys)
         core.trigger.default = TriggerPolicy.defaultFor(config)
         core.trigger.onChange { main.post { applyTrigger() } }
     }

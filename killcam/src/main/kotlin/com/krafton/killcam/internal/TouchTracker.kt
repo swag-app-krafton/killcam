@@ -8,9 +8,6 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.TextView
-import com.krafton.killcam.core.model.TimelineType
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import java.lang.ref.WeakReference
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
@@ -25,7 +22,9 @@ import kotlin.math.hypot
  * interface in future Android versions still reach the original callback.
  *
  * Positions are stored as fractions of the window, which is also what the
- * screenshots show, so the replay can draw taps over frames of any size.
+ * screenshots show, so the replay can draw taps over frames of any size. A
+ * touch that starts or ends on a window hidden from capture is recorded without
+ * its position or target (B-003): on a PIN pad either one is the digit.
  */
 internal class TouchTracker(private val rt: KillcamRuntime) {
 
@@ -46,6 +45,7 @@ internal class TouchTracker(private val rt: KillcamRuntime) {
         private var downX = 0f
         private var downY = 0f
         private var downAt = 0L
+        private var downHidden = false
 
         override fun invoke(proxy: Any, method: Method, args: Array<out Any?>?): Any? {
             if (method.name == "dispatchTouchEvent" && args?.size == 1) {
@@ -64,6 +64,7 @@ internal class TouchTracker(private val rt: KillcamRuntime) {
                     downX = event.x
                     downY = event.y
                     downAt = event.eventTime
+                    downHidden = activity.get()?.window?.isHiddenFromCapture() ?: true
                     // The frame the user is looking at as they touch it.
                     rt.capture.request("touch", 0)
                 }
@@ -72,7 +73,8 @@ internal class TouchTracker(private val rt: KillcamRuntime) {
         }
 
         private fun record(event: MotionEvent) {
-            val decor = activity.get()?.window?.peekDecorView() ?: return
+            val window = activity.get()?.window ?: return
+            val decor = window.peekDecorView() ?: return
             if (decor.width == 0 || decor.height == 0) return
             val distance = hypot(event.x - downX, event.y - downY)
             val duration = event.eventTime - downAt
@@ -81,21 +83,16 @@ internal class TouchTracker(private val rt: KillcamRuntime) {
                 duration > ViewConfiguration.getLongPressTimeout() -> "long_press"
                 else -> "tap"
             }
-            val target = if (gesture == "swipe") null else describeTarget(decor, downX, downY)
-            rt.core.store.timeline(
-                TimelineType.Tap,
-                target?.let { "$gesture · $it" } ?: gesture,
-                buildJsonObject {
-                    put("x", JsonPrimitive(downX / decor.width))
-                    put("y", JsonPrimitive(downY / decor.height))
-                    put("gesture", JsonPrimitive(gesture))
-                    put("target", JsonPrimitive(target))
-                    if (gesture == "swipe") {
-                        put("x2", JsonPrimitive(event.x / decor.width))
-                        put("y2", JsonPrimitive(event.y / decor.height))
-                    }
-                    put("durationMs", JsonPrimitive(duration))
-                },
+            val swipe = gesture == "swipe"
+            rt.core.recordGesture(
+                gesture,
+                x = (downX / decor.width).toDouble(),
+                y = (downY / decor.height).toDouble(),
+                x2 = if (swipe) (event.x / decor.width).toDouble() else null,
+                y2 = if (swipe) (event.y / decor.height).toDouble() else null,
+                target = if (swipe) null else describeTarget(decor, downX, downY),
+                durationMs = duration,
+                hidden = downHidden || window.isHiddenFromCapture(),
             )
             // And the frame after the app has reacted to it.
             rt.capture.request("after-tap", 700)

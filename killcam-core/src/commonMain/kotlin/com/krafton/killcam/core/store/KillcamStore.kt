@@ -67,6 +67,7 @@ public class KillcamStore(
     public val sessionId: String,
     public val limits: StoreLimits = StoreLimits(),
     private val clock: () -> Long = ::nowMs,
+    private val secrets: SecretKeys = SecretKeys(),
 ) {
     private val seq = atomic(0L)
     private val lock = SynchronizedObject()
@@ -152,14 +153,16 @@ public class KillcamStore(
         protocol: String? = null,
     ): String? {
         if (paused) return null
-        val (scheme, host, path) = splitUrl(url)
+        val shownUrl = secrets.hide(url)
+        val shownBody = requestBody?.hidden()
+        val (scheme, host, path) = splitUrl(shownUrl)
         val call = NetworkCall(
             id = Ids.next(),
             seq = nextSeq(),
             startMs = now(),
             durationMs = null,
             method = method.uppercase(),
-            url = url,
+            url = shownUrl,
             scheme = scheme,
             host = host,
             path = path,
@@ -175,13 +178,13 @@ public class KillcamStore(
             protocol = protocol,
             responseMessage = null,
             requestHeaders = requestHeaders,
-            requestBody = requestBody,
+            requestBody = shownBody,
             responseHeaders = emptyList(),
             responseBody = null,
         )
         val summary = synchronized(lock) {
             network[call.id] = call
-            bodyBytes += weight(requestBody)
+            bodyBytes += weight(shownBody)
             enforceNetworkLimits()
             call.summary()
         }
@@ -219,7 +222,7 @@ public class KillcamStore(
     public fun completeBody(id: String, body: HttpBody) {
         update(id) { call ->
             call.copy(
-                responseBody = body,
+                responseBody = body.hidden(),
                 responseSize = maxOf(call.responseSize, body.size),
             )
         }
@@ -227,17 +230,18 @@ public class KillcamStore(
 
     /** The request as it actually went out, after a tester edited it at a breakpoint. */
     public fun editRequest(id: String, method: String, url: String, headers: List<Header>, body: HttpBody?, size: Long) {
-        val (scheme, host, path) = splitUrl(url)
+        val shownUrl = secrets.hide(url)
+        val (scheme, host, path) = splitUrl(shownUrl)
         update(id) { call ->
             call.copy(
-                method = method.uppercase(), url = url, scheme = scheme, host = host, path = path,
-                requestHeaders = headers, requestBody = body, requestSize = size,
+                method = method.uppercase(), url = shownUrl, scheme = scheme, host = host, path = path,
+                requestHeaders = headers, requestBody = body?.hidden(), requestSize = size,
             )
         }
     }
 
     public fun failCall(id: String, error: Throwable) {
-        val text = error.message?.let { "${error.simpleName()}: $it" } ?: error.simpleName()
+        val text = error.message?.let { "${error.simpleName()}: ${secrets.hide(it)}" } ?: error.simpleName()
         update(id) { call ->
             call.copy(state = CallState.Failed, error = text, durationMs = now() - call.startMs)
         }
@@ -270,11 +274,12 @@ public class KillcamStore(
             requestSize = requestBody?.size ?: 0, responseSize = responseBody?.size ?: 0,
             contentType = responseBody?.contentType?.substringBefore(';')?.trim(), mockRuleId = null, source = source,
             screen = currentScreen, protocol = null, responseMessage = message,
-            requestHeaders = emptyList(), requestBody = requestBody, responseHeaders = responseHeaders, responseBody = responseBody,
+            requestHeaders = emptyList(), requestBody = requestBody?.hidden(), responseHeaders = responseHeaders,
+            responseBody = responseBody?.hidden(),
         )
         val summary = synchronized(lock) {
             network[call.id] = call
-            bodyBytes += weight(requestBody) + weight(responseBody)
+            bodyBytes += weight(call.requestBody) + weight(call.responseBody)
             enforceNetworkLimits()
             call.summary()
         }
@@ -319,6 +324,9 @@ public class KillcamStore(
         }
     }
 
+    /** This body as the store keeps it: with no value of a key the app named as secret. */
+    private fun HttpBody.hidden(): HttpBody = text?.let(secrets::hide)?.let { if (it == text) this else copy(text = it) } ?: this
+
     private fun HttpBody.evicted(): HttpBody =
         HttpBody(text = "[evicted: Killcam body budget exceeded]", base64 = null, size = size, truncated = true, contentType = contentType)
 
@@ -350,10 +358,10 @@ public class KillcamStore(
             ts = ts,
             level = level,
             tag = tag,
-            message = message,
-            throwable = throwable,
+            message = secrets.hide(message),
+            throwable = throwable?.let(secrets::hide),
             kind = kind,
-            attributes = attributes,
+            attributes = attributes.mapValues { (key, value) -> if (key in secrets) REDACTED_VALUE else secrets.hide(value) },
             thread = thread,
             screen = currentScreen,
         )
@@ -386,11 +394,11 @@ public class KillcamStore(
             ts = now(),
             fatal = fatal,
             exception = exception,
-            message = message,
+            message = message?.let(secrets::hide),
             thread = thread,
             screen = currentScreen,
             sessionId = sessionId,
-            stackTrace = stackTrace,
+            stackTrace = secrets.hide(stackTrace),
         )
         synchronized(lock) {
             crashes.addLast(crash)
@@ -423,10 +431,10 @@ public class KillcamStore(
             seq = nextSeq(),
             ts = ts,
             type = type,
-            label = label,
+            label = secrets.hide(label),
             screen = screen ?: currentScreen,
             screenshotId = screenshotId,
-            data = data,
+            data = secrets.hide(data),
         )
         synchronized(lock) {
             // Kept in time order: a frame is stamped when it was grabbed, which can be

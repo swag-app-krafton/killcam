@@ -172,7 +172,7 @@ Each decision below has its reason and the alternatives that were turned down. T
 | **The design system is vendored from swagperf** | The same UI/UX as swagperf (F-001), and "the later merge is a deletion". | Building inside swagperf's `frontend/` (swagperf's product manager's recommendation; Q2). |
 | **Logcat is polled, not tailed** | On Android 16 (vivo) an app can dump its own log but not stream it: the stream delivered the backlog and then nothing. | Tailing a child `logcat` process (the first version). |
 | **Only known MMKV instances are opened** | Opening an encrypted store without its key fails the CRC check, and MMKV then discards the file. | Scanning the MMKV directory. |
-| **`FLAG_SECURE` windows are never screenshotted** | UPI PIN entry. | — (taps still leak: B-003) |
+| **A window hidden from capture is hidden from Killcam** | PIN entry. The app's own mark decides, so there is no list of screens to keep: `FLAG_SECURE` on Android, a secure text field around the window on iOS. No frame, no view tree, and a touch without its position (B-003). | Killcam's own call for an app to mark a screen: a second mark could disagree with the first. |
 | **Screenshots are stamped at capture time** | Stamping when encoding finished put frames on the wrong screen and out of order. This was found on the vivo. | — |
 | **Integrate Swag Pay through `SwagTrace`** | It is the single choke point swagperf already relies on, so screens need no per-composable code. | — |
 | **The Rozenite panel embeds the dashboard** | Chosen by the user: "Killcam native + Rozenite bridge". Rozenite only works inside React Native DevTools with Metro attached, and has no Firebase or Remote Config plugin. | Rozenite only; Killcam native only. |
@@ -242,6 +242,7 @@ F-002 (network conditions, fault injection, endpoint catalogue, repeat and break
 | `maxNetworkCalls` | `500` | Calls kept, oldest dropped |
 | `maxBodyBytes` | `131072` (128 KiB) | Kept per request body and per response body, enforced in the interceptor |
 | `redactHeaders` | empty | Header names whose values are stored as `██ redacted`. Case-insensitive. |
+| `redactKeys` | empty | MMKV and SharedPreferences keys whose values are never shown (sections 19, 21, 22). Case-sensitive. iOS: `KillcamIos.redactKeys(names)`, before or after `start` |
 | `allowNonDebuggable` | `false` | Lets Killcam start in a non-debuggable build |
 | `ignoredLogTags` | `DEFAULT_IGNORED_LOG_TAGS` | Logcat tags dropped. A trailing `*` means prefix, and matching is case-sensitive. The default list has 38 entries: framework rendering, IME and autofill, media and camera probes, and the vivo, OPPO/OnePlus/realme, Xiaomi, Huawei and Samsung layers. |
 
@@ -628,21 +629,21 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
     | `crash` | at a crash | yes |
 
   - Non-forced captures are at least 300 ms apart. Nothing is captured when paused, when the in-app window is on top, or before the view is laid out.
-  - **Secure windows.** For a window with `FLAG_SECURE`, no frame is taken, and "Screenshots skipped: secure window (FLAG_SECURE)" is added once per screen.
+  - **Hidden windows.** For a window with `FLAG_SECURE` (on iOS, one whose layer sits in a text field set for secure entry), no frame is taken, and "Screenshots skipped: the app hides this screen from capture" is added once per screen. Android asks again when the copy is ready, in case a PIN screen came up meanwhile.
   - **The crash frame** is drawn in software from the view tree on the main thread. Off the main thread it uses PixelCopy with a 400 ms wait.
 - **Code:** `android/internal/ScreenCapture.kt`: `request` `:61-72`, `capture` `:89-118`, `capturable` `:121-135`, `store` `:138-146`, `averageHash` `:149-159`, `captureForCrash` `:166-201`, constants `:203-208`; `core/KillcamCore.kt:289-313`; `core/session/SessionStore.kt:48-57`.
 - **API:** config `captureScreenshots`. HTTP: `POST /api/screenshot` (the event, or 204 when nothing could be captured); `GET /api/sessions/{id}/screenshots/{shot}` (`image/jpeg`, cached as immutable; `{id}` may be `live`).
 - **Limits:** 540 px wide; JPEG quality 70; 300 ms between non-forced frames; a 2,500 ms settle period; a dedupe threshold of 2 of 64 bits; 300 screenshots for the live session.
 - **Survives a restart:** `files/killcam/sessions/<liveId>/screenshots/`. An unsaved session is deleted at the next launch.
-- **Security:** frames of non-secure screens can contain personal data. Taps on secure screens still leak (B-003).
+- **Security:** frames of screens the app does not hide can contain personal data.
 - **Checked on:** device vivo V2514 in Swag Pay: a frame pulled from the phone looked right, with no bubble. Timestamps and order were fixed and checked on the phone.
-- **Tests:** only through the demo's AWT renderer (`ServerTest.saveExportAndCrashRecovery`). PixelCopy, the hash, dedupe and `FLAG_SECURE` are untested.
+- **Tests:** only through the demo's AWT renderer (`ServerTest.saveExportAndCrashRecovery`). PixelCopy, the hash and dedupe are untested.
 - **Notes:**
   - Dialogs, bottom sheets, popups and toasts are separate windows and never appear (F-008).
   - The software crash frame misses SurfaceView, TextureView and GPU content.
   - `POST /api/screenshot` has no timeout if the main thread is blocked (inferred).
   - A live camera preview, such as Swag Pay's scanner on Home, is in frames only if it is drawn through a TextureView; a SurfaceView, CameraX's `PERFORMANCE` mode, is probably left out (inferred, not checked; T-015).
-- **Open items:** B-003, B-015, F-008, F-004, T-015.
+- **Open items:** B-015, F-008, F-004, T-015.
 
 ## 13. Taps
 
@@ -658,9 +659,9 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
 - **API:** config `captureTaps`. HTTP: through `/api/timeline`.
 - **Limits:** part of the 5,000-event timeline.
 - **Survives a restart:** only inside saved sessions.
-- **Security:** **taps are recorded on secure windows too, with button text** (B-003).
+- **Security:** a touch that starts or ends on a window hidden from capture (section 12) is recorded as `{gesture, hidden: true}`: that it happened, not where, on what or for how long. On a PIN pad the position is the digit (B-003).
 - **Checked on:** device vivo V2514 in Swag Pay: taps and swipes with positions. Swag Pay is Compose and React Native, so no targets were named.
-- **Tests:** untested.
+- **Tests:** `HiddenScreenTest` (JVM: what is served and exported), `HiddenWindowTest` (device: secure as the finger lands, as it lifts, both, neither). The rest is untested.
 - **Notes:** only activity windows are wrapped, so dialogs and popups aren't tracked. Multi-touch and cancel are ignored.
 - **Open items:** B-003, F-008, F-009.
 
@@ -842,7 +843,7 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
 - **API:** HTTP: `GET /api/prefs`, `GET /api/prefs/{file}`, `PUT /api/prefs/{file} {key, type, value}`, `DELETE /api/prefs/{file}?key=`.
 - **Limits:** none.
 - **Survives a restart:** it is the app's own data.
-- **Security:** a file name with `/` is rejected.
+- **Security:** a file name with `/` is rejected. A key named in `redactKeys` shows `██ redacted`, and a write to it, or of that text, gets 403.
 - **Checked on:** device vivo V2514 in Swag Pay (3 prefs files listed; editing not tried); demo server; unit tests.
 - **Tests:** `ServerTest.storageEndpoints` against in-memory prefs. The Android provider is untested.
 - **Notes:**
@@ -907,7 +908,7 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
 - **API:** `Killcam.registerMmkv(id, cryptKey = null, multiProcess = false)`, before or after install. HTTP: `GET /api/mmkv` (501 `mmkv_unavailable`), `GET /api/mmkv/{id}`, `PUT /api/mmkv/{id} {key, type, value}`, `DELETE /api/mmkv/{id}?key=`.
 - **Limits:** none.
 - **Survives a restart:** the app's MMKV files. Registrations are in memory only.
-- **Security:** the crypt key is kept in memory and never returned, only `encrypted: true`. Registering an encrypted id with a wrong key or the wrong process mode could trigger the same discard (inferred).
+- **Security:** a key named in `redactKeys` shows `██ redacted`, and a write to it, or of that text, gets 403. The crypt key is kept in memory and never returned, only `encrypted: true`. Registering an encrypted id with a wrong key or the wrong process mode could trigger the same discard (inferred).
 - **Checked on:** unit tests with `FakeMmkv`; demo and mock servers (an encrypted instance, and one with a CRC error). Swag Pay has no MMKV, so its page correctly reports unavailable. The sample's MMKV was never run.
 - **Tests:** `ServerTest.mmkvAndRemoteConfig`. The Android provider and the inference are untested.
 - **Open items:** B-009 (misread types; a type change rewrites the value), T-012 (API.md's inference rules are incomplete).
@@ -928,7 +929,7 @@ There is also no switch to disable Wi-Fi sharing, to start paused, or to redact 
 - **API:** HTTP: `GET /api/files/roots`; `GET /api/files?root&path`; `GET /api/files/content?root&path[&download=1]`; `DELETE /api/files?root&path`.
 - **Limits:** none on the phone.
 - **Survives a restart:** n/a.
-- **Security:** traversal is blocked (`../` and `..%2F` give 404, tested). Any private file can be downloaded, including tokens in prefs and the databases, by design.
+- **Security:** traversal is blocked (`../` and `..%2F` give 404, tested). Any private file can be downloaded, including tokens in prefs and the databases, by design, but for one: a file whose bytes name a key in `redactKeys` gets 403, because MMKV and prefs files hold the value in plain text beside the key.
 - **Checked on:** device vivo V2514 in Swag Pay (listed); demo server; unit tests.
 - **Tests:** `ServerTest.storageEndpoints` (list, content, traversal). Delete and roots are untested.
 - **Notes:** nothing stops deleting `files/killcam`, which holds Killcam's own sessions, flags and mocks (T-013).
@@ -1341,7 +1342,7 @@ These pages present features described above: calls in section 5, logs in sectio
   | Network | Through the app's network inspector hook; mocks, conditions, delays and request-stage breakpoints apply. Vendor SDK calls by `recordCall`. Bodies decode as UTF-8 or Latin-1. Header values for `authorization`, `proxy-authorization`, `cookie`, `set-cookie` and the app's token headers are masked |
   | Logs | `Killcam.log`, events, and the app's `NSLog` and own-subsystem `os_log` lines (read from `OSLogStore` by `Killcam.swift`, every 2 s) |
   | Crashes | Fatal Objective-C exceptions and Kotlin exceptions are saved as the process dies and listed on the next launch with their session; non-fatal errors by `recordError` |
-  | Replay | Frames of the app's window (JPEG, 0.5 quality) on screen change, mark and 700 ms after a tap; taps, long presses and swipes with positions |
+  | Replay | Frames of the app's window (JPEG, 0.5 quality) on screen change, mark and 700 ms after a tap; taps, long presses and swipes with positions. While the app hides the window from capture: no frames, and touches without positions (sections 12 and 13) |
   | Storage | `UserDefaults` as one Prefs file, the sandbox's documents, library, caches and tmp as Files. Databases, MMKV and Remote Config return `not_integrated` and the dashboard shows a notice |
   | Device, Flags, Actions | As on Android; deep links open through `UIApplication.open` |
 
@@ -1463,7 +1464,7 @@ The branch's first commits (`da88e16`, `10bed46`, `1822bcc`, `ad624f0`, `0a5ea3e
 - **How it works:**
   - **Reading.** `GET /api/viewtree` reads the window when asked, on the UI thread; nothing is polled or stored. The app writes no code for it.
   - **Android.** `AndroidViewTree` walks the activity's view hierarchy and, inside a Compose view, Compose's semantics tree through its public `RootForTest` API (compileOnly, no reflection; an app without Compose gets none). A FLAG_SECURE window comes back `secure` with no nodes; a password field's text is never read.
-  - **iOS.** `IosViewTree` walks the app window's views and their accessibility elements, with the same node shape. A secure text field's text is never read.
+  - **iOS.** `IosViewTree` walks the app window's views and their accessibility elements, with the same node shape. A secure text field's text is never read, and a window hidden from capture comes back `secure` with no nodes.
   - **Classifying.** `ViewTreeBuilder` (shared) names a node `compose`, `react-native` or `native` from its class or from where it was read.
   - **Tree page.** A runtime filter with counts, a search by text, id or class, a node detail, and the selected node's bounds drawn over the latest captured frame. "Read again" re-reads.
 - **Limits:** the foreground window only; covered screens are not read. React component names, props and state are not shown. Not stored on the timeline or in a bug bundle yet.

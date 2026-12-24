@@ -6,7 +6,6 @@ import android.text.InputType
 import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.TextView
 import com.krafton.killcam.core.model.RawViewNode
 import com.krafton.killcam.core.model.RawViewSnapshot
@@ -40,8 +39,7 @@ internal class AndroidViewTree(
         val activity = currentActivity() ?: return null
         val window = activity.window
         val decor = window.decorView
-        val secure = window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
-        if (secure) return RawViewSnapshot(decor.width, decor.height, secure = true)
+        if (window.isHiddenFromCapture()) return RawViewSnapshot(decor.width, decor.height, secure = true)
         val origin = IntArray(2).also { decor.getLocationOnScreen(it) }
         return RawViewSnapshot(decor.width, decor.height, root = Walker(origin[0], origin[1]).view(decor, depth = 0))
     }
