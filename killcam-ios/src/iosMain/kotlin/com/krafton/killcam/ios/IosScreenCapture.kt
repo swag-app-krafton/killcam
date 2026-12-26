@@ -15,10 +15,14 @@ internal fun appWindow(): UIWindow? {
     return windows.firstOrNull { it.isKeyWindow() } ?: windows.firstOrNull()
 }
 
-/** Frames from the app's window, stored on the session timeline. Must run on the main thread. */
+/** Frames from the app's window, stored on the session timeline; none while it is hidden from capture. Main thread only. */
 internal class IosScreenCapture(private val core: KillcamCore) {
     fun capture(trigger: String): TimelineEvent? {
         val window = appWindow() ?: return null
+        if (window.isHiddenFromCapture()) {
+            core.noteHiddenScreen()
+            return null
+        }
         val (width, height) = window.bounds.useContents { size.width to size.height }
         if (width <= 0.0 || height <= 0.0) return null
         val data = UIGraphicsImageRenderer(bounds = window.bounds).JPEGDataWithCompressionQuality(JPEG_QUALITY) {

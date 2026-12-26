@@ -154,7 +154,7 @@ export interface Crash extends CrashSummary {
 
 export type TimelineType =
   | 'screen' // label = screen name
-  | 'tap' // data: x, y (0..1 of screen), gesture ('tap' | 'swipe' | 'long_press'), target (string | null), x2, y2 for swipes
+  | 'tap' // data: x, y (0..1 of screen), gesture ('tap' | 'swipe' | 'long_press'), target (string | null), x2, y2 for swipes; on a window hidden from capture only gesture and hidden: true
   | 'lifecycle' // label = "foreground" | "background" | "Activity.onCreate" ...
   | 'screenshot' // screenshotId set; data: width, height
   | 'mark' // bookmark added by a tester

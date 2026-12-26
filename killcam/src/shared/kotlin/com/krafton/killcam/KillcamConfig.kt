@@ -19,7 +19,7 @@ public data class KillcamConfig @JvmOverloads constructor(
     val shakeToOpen: Boolean = true,
     /** Frames for the replay: on screen change, around taps, and when the screen settles. FLAG_SECURE windows are skipped. */
     val captureScreenshots: Boolean = true,
-    /** Tap and swipe positions for the replay. */
+    /** Tap and swipe positions for the replay. On a FLAG_SECURE window only that it was touched. */
     val captureTaps: Boolean = true,
     /** This process's logcat, so `Log.*`, `println` and React Native `console.log` show up without code changes. */
     val captureLogcat: Boolean = true,
@@ -49,6 +49,11 @@ public data class KillcamConfig @JvmOverloads constructor(
      * `src/debug/assets/`). Null skips it.
      */
     val endpointsAsset: String? = "killcam-endpoints.json",
+    /**
+     * MMKV and SharedPreferences keys whose values Killcam never shows, such as the one a PIN is stored under: hidden in
+     * both panels and in everything recorded, and a file that holds one (the MMKV file itself) is not served.
+     */
+    val redactKeys: Set<String> = emptySet(),
 ) {
     public companion object {
         @JvmField

@@ -26,7 +26,7 @@ import platform.UIKit.UIWindow
 /**
  * Reads the app's window for the view tree: its view hierarchy and, under a view that exposes them, its accessibility
  * elements (where Compose Multiplatform puts its semantics). It runs on the main thread, only when asked, and only
- * reads. A secure text field's text is never taken. iOS has no window-level capture flag, so a window is never secure.
+ * reads. A secure text field's text is never taken, and a window hidden from capture is reported secure with no nodes.
  */
 internal class IosViewTree(private val main: CoroutineDispatcher, private val windowAvailable: () -> Boolean) : ViewTreeProvider {
     override suspend fun read(): RawViewSnapshot? = withContext(main) { readNow() }
@@ -36,6 +36,7 @@ internal class IosViewTree(private val main: CoroutineDispatcher, private val wi
         if (!windowAvailable()) return null
         val window = appWindow() ?: return null
         val (width, height) = window.bounds.useContents { size.width.toInt() to size.height.toInt() }
+        if (window.isHiddenFromCapture()) return RawViewSnapshot(width, height, secure = true)
         return RawViewSnapshot(width, height, root = Walker(window).view(window, depth = 0))
     }
 

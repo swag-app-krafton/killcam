@@ -60,6 +60,7 @@ public object KillcamIos {
     private val lock = SynchronizedObject()
     private var running: KillcamCore? = null
     private var redacted: Set<String> = DEFAULT_REDACTED
+    private var secretKeys: Set<String> = emptySet()
     private var flags = FlagRegistry()
     private var actions = ActionRegistry()
     private var endpoints = EndpointRegistry()
@@ -91,6 +92,7 @@ public object KillcamIos {
         val platform = IosPlatform(main, buildType)
         val core = KillcamCore(platform, (dataDir ?: dataDirectory()).let { dir -> port?.let { CoreConfig(dataDir = dir, port = it) } ?: CoreConfig(dataDir = dir) }, flags = flags, actions = actions, endpoints = endpoints)
         platform.core = core
+        core.secrets.name(secretKeys)
         pendingInfo.forEach { (key, value) -> core.extras[key] = value }
         assets?.let { DashboardAssets.source = it }
         try {
@@ -122,6 +124,7 @@ public object KillcamIos {
             flags = FlagRegistry()
             actions = ActionRegistry()
             endpoints = EndpointRegistry()
+            secretKeys = emptySet()
             pendingInfo.clear()
             flagListeners.clear()
         }
@@ -145,6 +148,17 @@ public object KillcamIos {
     /** Header names whose values Killcam masks before storing a call, besides the credentials it masks always. */
     public fun redactHeaders(names: Collection<String>) {
         synchronized(lock) { redacted = DEFAULT_REDACTED + names.map { it.lowercase() } }
+    }
+
+    /**
+     * MMKV and `UserDefaults` keys whose values Killcam never shows, such as the one a PIN is stored under: hidden in the
+     * panels and in everything recorded, and a file that holds one (the MMKV file itself) is not served. Works before [start].
+     */
+    public fun redactKeys(names: Collection<String>) {
+        synchronized(lock) {
+            secretKeys = names.toSet()
+            running?.secrets?.name(secretKeys)
+        }
     }
 
     private fun currentRedacted(): Set<String> = synchronized(lock) { redacted }

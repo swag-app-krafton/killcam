@@ -10,9 +10,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.view.PixelCopy
-import android.view.WindowManager
 import com.krafton.killcam.core.model.TimelineEvent
-import com.krafton.killcam.core.model.TimelineType
 import com.krafton.killcam.internal.ui.KillcamActivity
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayOutputStream
@@ -31,7 +29,7 @@ import kotlin.math.roundToInt
  * worker thread; frames identical to the previous one are dropped so an idle
  * screen costs nothing on disk.
  *
- * Windows with FLAG_SECURE (UPI PIN entry, card screens) are never captured.
+ * Windows hidden from capture ([isHiddenFromCapture]: UPI PIN entry, card screens) are never captured.
  */
 internal class ScreenCapture(private val rt: KillcamRuntime) {
     private val workerThread = HandlerThread("killcam-capture", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
@@ -42,7 +40,6 @@ internal class ScreenCapture(private val rt: KillcamRuntime) {
     private var lastCaptureAt = 0L
     private val pending = HashMap<String, Runnable>()
     private var periodicOn = false
-    private var lastSecureNote: String? = null
 
     // Worker thread only.
     private var lastHash = 0L
@@ -106,7 +103,8 @@ internal class ScreenCapture(private val rt: KillcamRuntime) {
         )
         try {
             PixelCopy.request(window, bitmap, { result ->
-                val event = if (result == PixelCopy.SUCCESS) store(bitmap, trigger, !force, capturedAt, screen) else null
+                // Asked again: a PIN screen may have come up while the copy was made.
+                val event = if (result == PixelCopy.SUCCESS && !window.isHiddenFromCapture()) store(bitmap, trigger, !force, capturedAt, screen) else null
                 bitmap.recycle()
                 main.post { done(event) }
             }, worker)
@@ -123,12 +121,8 @@ internal class ScreenCapture(private val rt: KillcamRuntime) {
         val activity = rt.activities.current() ?: return null
         if (activity is KillcamActivity) return null
         val window = activity.window ?: return null
-        if (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
-            val screen = rt.core.store.currentScreen
-            if (lastSecureNote != screen) {
-                lastSecureNote = screen
-                rt.core.store.timeline(TimelineType.Custom, "Screenshots skipped: secure window (FLAG_SECURE)")
-            }
+        if (window.isHiddenFromCapture()) {
+            rt.core.noteHiddenScreen()
             return null
         }
         return activity
@@ -168,7 +162,7 @@ internal class ScreenCapture(private val rt: KillcamRuntime) {
         val onMain = Looper.myLooper() == Looper.getMainLooper()
         val activity = (if (onMain) capturable() else rt.activities.current()) ?: return
         val window = activity.window ?: return
-        if (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) return
+        if (window.isHiddenFromCapture()) return
         val decor = window.peekDecorView() ?: return
         if (decor.width == 0 || decor.height == 0) return
         val scale = min(1f, MAX_WIDTH.toFloat() / decor.width)
